@@ -224,7 +224,9 @@
       database.ref('flux_salt_additions').push(rec)
         // salt in the bath has left the store: keep the stock figure (and its
         // low-stock alert) true without anyone remembering to update it
-        .then(() => database.ref('inventory/flux_salt/qty').transaction(q => Math.max(0, (Number(q) || 0) - kg)))
+        .then(() => (window.KGCLab && window.KGCLab.moveStock)
+          ? window.KGCLab.moveStock('flux_salt', 'out', kg, 'Flux salt addition ' + date, { clamp: true })
+          : database.ref('inventory/flux_salt/qty').transaction(q => Math.max(0, (Number(q) || 0) - kg)))
         .then(() => say(isFinite(b1) ? t('fs.saved') : t('fs.savedNoAfter')))
         .catch(e => say(t('coat.failed') + ' ' + e.message, true));
     });
