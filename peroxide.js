@@ -176,7 +176,7 @@
         : perFe;
       return '<tr' + (r.excludeFromModel ? ' class="fx-excluded"' : '') + '>' +
         '<td class="num">' + esc(r.date || '') + '</td>' +
-        '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString() : '—') + '</td>' +
+        '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="num">' + (isFinite(num(r.feBefore)) ? num(r.feBefore).toFixed(2) : '—') +
           ' → ' + (isFinite(num(r.feAfter)) ? num(r.feAfter).toFixed(2) : '—') + '</td>' +
         '<td class="num">' + (isFinite(num(r.pct)) ? num(r.pct) + '%' : '—') + '</td>' +

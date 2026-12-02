@@ -405,7 +405,7 @@
            because without it the figure would be a guess dressed as a number. */
         if (e.tonnesToWarn != null) {
           sub += '<br><b>' + esc(t('lab.tonnesLeft', {
-            n: Math.max(0, e.tonnesToWarn).toLocaleString()
+            n: Math.max(0, e.tonnesToWarn).toLocaleString('en-US')
           })) + '</b> · ' + esc(t('lab.fePerTonne', { v: e.fePerTonne.toFixed(3) }));
         }
       }
@@ -533,12 +533,12 @@
       const total = Number(item.received);
       const used = Number(item.used);
       const details = isFinite(total) && isFinite(used)
-        ? esc(t('lab.inv.received')) + ': ' + total.toLocaleString() + ' ' + esc(item.unit || d.unit) +
-          ' · ' + esc(t('lab.inv.used')) + ': ' + used.toLocaleString() + ' ' + esc(item.unit || d.unit)
+        ? esc(t('lab.inv.received')) + ': ' + total.toLocaleString('en-US') + ' ' + esc(item.unit || d.unit) +
+          ' · ' + esc(t('lab.inv.used')) + ': ' + used.toLocaleString('en-US') + ' ' + esc(item.unit || d.unit)
         : esc(t('lab.inv.available'));
       return '<div class="lab-inv' + (low ? ' low' : '') + '">' +
         '<div class="lab-inv-name">' + esc(t('lab.item.' + d.key)) + '</div>' +
-        '<div class="lab-inv-qty">' + qty.toLocaleString() + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
+        '<div class="lab-inv-qty">' + qty.toLocaleString('en-US') + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
         '<div class="lab-inv-bar"><span style="width:' + pct.toFixed(0) + '%"></span></div>' +
         '<div class="lab-inv-min">' + details + '</div>' +
         '<div class="lab-inv-min">' + esc(status) + '</div>' +
@@ -557,9 +557,9 @@
       const pct = min > 0 ? Math.max(0, Math.min(100, qty / (min * 3) * 100)) : (qty > 0 ? 100 : 0);
       return '<div class="lab-inv' + (low ? ' low' : '') + '">' +
         '<div class="lab-inv-name">' + esc(t('lab.item.' + d.key)) + '</div>' +
-        '<div class="lab-inv-qty">' + qty.toLocaleString() + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
+        '<div class="lab-inv-qty">' + qty.toLocaleString('en-US') + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
         '<div class="lab-inv-bar"><span style="width:' + pct.toFixed(0) + '%"></span></div>' +
-        '<div class="lab-inv-min">' + esc(t('lab.min')) + ' ' + min.toLocaleString() + ' ' + esc(item.unit || d.unit) +
+        '<div class="lab-inv-min">' + esc(t('lab.min')) + ' ' + min.toLocaleString('en-US') + ' ' + esc(item.unit || d.unit) +
           (low ? ' — <b style="color:var(--crit)">' + esc(t('lab.lowStock')) + '</b>' : '') + '</div>' +
         '<input class="lab-inv-edit" type="number" step="1" value="' + qty + '" data-inv="' + d.key + '" aria-label="' + esc(t('lab.item.' + d.key)) + '">' +
       '</div>';

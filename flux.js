@@ -129,7 +129,7 @@
         '<div class="res"><span class="rk">' + esc(t('flux.d.avgBe')) + '</span>' +
           '<span class="rv">' + (isFinite(st.beMean) ? '+' + st.beMean.toFixed(2) : '—') + '</span></div>' +
         '<div class="res"><span class="rk">' + esc(t('flux.d.totalSalt')) + '</span>' +
-          '<span class="rv">' + (st.salt ? st.salt.toLocaleString() : '—') + '<span class="u">kg</span></span></div>' +
+          '<span class="rv">' + (st.salt ? st.salt.toLocaleString('en-US') : '—') + '<span class="u">kg</span></span></div>' +
       '</div>' +
       (st.excluded ? '<p class="fx-basis">' + esc(t('flux.d.excludedNote', { n: st.excluded })) + '</p>' : '');
 
@@ -172,11 +172,11 @@
         : perPh;
       return '<tr' + (r.excludeFromModel ? ' class="fx-excluded"' : '') + '>' +
         '<td class="num">' + esc(r.date || '') + '</td>' +
-        '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString() : '—') + '</td>' +
+        '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="num">' + (isFinite(num(r.phBefore)) ? num(r.phBefore).toFixed(2) : '—') +
           ' → ' + (isFinite(num(r.phAfter)) ? num(r.phAfter).toFixed(2) : '—') + '</td>' +
         '<td class="num">' + be + '</td>' +
-        '<td class="num">' + (num(r.saltKg) ? num(r.saltKg).toLocaleString() : '—') + '</td>' +
+        '<td class="num">' + (num(r.saltKg) ? num(r.saltKg).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="num">' + perCell + '</td>' +
         '<td>' + esc(r.operator || '—') + '</td>' +
         '<td>' + esc(r.note || '') + '</td>' +

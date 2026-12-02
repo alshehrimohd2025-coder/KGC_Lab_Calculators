@@ -95,7 +95,7 @@
   const uncertainBaumePair = r => finiteMeasurement(r.beBefore) === 0 && finiteMeasurement(r.beAfter) === 0;
   const baumeCaveat = note => (note ? note + ' · ' : '') + t('wk.baume.zeroPair');
   const fmt = (v, d) => (v == null || !isFinite(v)) ? '—'
-    : Number(v).toLocaleString(undefined, { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 });
+    : Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d, minimumFractionDigits: 0 });
   const tankById = id => (typeof tanks !== 'undefined' ? tanks.find(x => x.id === Number(id)) : null);
   const tankName = id => { const tk = tankById(id); return tk ? tankLabel(tk.name) : (id == null ? '—' : String(id)); };
   const T = () => window.KGCTasks;

@@ -197,8 +197,8 @@
           stat(t('kettle.dross.rate'), dr.pct.toFixed(2), '%', dr.pct > DROSS_OK) +
           stat(t('kettle.dross.perT'), dr.perTonne == null ? '—' : dr.perTonne.toFixed(2), 'kg/t',
                dr.perTonne != null && dr.perTonne > DROSS_KG_PER_T_OK) +
-          stat(t('kettle.dross.total'), Math.round(dr.dross).toLocaleString(), 'kg') +
-          stat(t('kettle.dross.zinc'), Math.round(dr.consumed).toLocaleString(), 'kg') +
+          stat(t('kettle.dross.total'), Math.round(dr.dross).toLocaleString('en-US'), 'kg') +
+          stat(t('kettle.dross.zinc'), Math.round(dr.consumed).toLocaleString('en-US'), 'kg') +
         '</div>' +
         (dr.dross === 0
           ? '<div class="zn-note">' + esc(t('kettle.dross.none')) + '</div>'

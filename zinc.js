@@ -36,7 +36,7 @@
      to the screen. Output per jig stays in kg, which is what a jig load is. */
   const KG_PER_TONNE = 1000;
   const toT = kg => (Number(kg) || 0) / KG_PER_TONNE;
-  const fmtT = kg => toT(kg).toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const fmtT = kg => toT(kg).toLocaleString('en-US', { maximumFractionDigits: 1 });
 
   const esc = s => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -530,7 +530,7 @@
         '<td class="num">' + fmtT(d.nightTon) + '</td>' +
         '<td class="num">' + fmtT(d.totalTon) + '</td>' +
         '<td class="num">' + (jigs ? (d.dayJigs || 0) + ' / ' + (d.nightJigs || 0) : '—') + '</td>' +
-        '<td class="num">' + (pj ? Math.round(pj).toLocaleString() : '—') + '</td>' +
+        '<td class="num">' + (pj ? Math.round(pj).toLocaleString('en-US') : '—') + '</td>' +
         '<td>' + pill(d.dayPct) + '</td>' +
         '<td>' + pill(d.nightPct) + '</td>' +
         '<td>' + pill(d.totalPct) + '</td>' +
@@ -545,16 +545,16 @@
         stat(t('zn.avgPct'), mean.toFixed(2), '%', tier(mean) !== 'ok') +
         stat(t('zn.outside'), outside, '', outside > 0) +
         stat(t('zn.shiftOutside'), shiftBad, '', shiftBad > 0) +
-        stat(t('zn.perJig'), perJig ? Math.round(perJig).toLocaleString() : '—') +
-        stat(t('zn.release'), Math.round(totRelease).toLocaleString()) +
-        stat(t('zn.dross'), totDross ? Math.round(totDross).toLocaleString() : '0') +
+        stat(t('zn.perJig'), perJig ? Math.round(perJig).toLocaleString('en-US') : '—') +
+        stat(t('zn.release'), Math.round(totRelease).toLocaleString('en-US')) +
+        stat(t('zn.dross'), totDross ? Math.round(totDross).toLocaleString('en-US') : '0') +
       '</div>' +
       (hiddenDays ? '<div class="zn-note">' + esc(t('zn.maskedNote', { n: hiddenDays })) + '</div>' : '') +
       ((dayJigTon && nightJigTon) ? '<div class="zn-shifts">' +
         '<span class="zn-shift"><b>' + esc(t('zn.shift.day')) + '</b> ' +
-          Math.round(dayJigTon).toLocaleString() + ' <small>' + esc(t('zn.perJigUnit')) + '</small></span>' +
+          Math.round(dayJigTon).toLocaleString('en-US') + ' <small>' + esc(t('zn.perJigUnit')) + '</small></span>' +
         '<span class="zn-shift"><b>' + esc(t('zn.shift.night')) + '</b> ' +
-          Math.round(nightJigTon).toLocaleString() + ' <small>' + esc(t('zn.perJigUnit')) + '</small></span>' +
+          Math.round(nightJigTon).toLocaleString('en-US') + ' <small>' + esc(t('zn.perJigUnit')) + '</small></span>' +
         '<span class="zn-gap">' + esc(t('zn.shiftGap', {
           p: (Math.abs(dayJigTon - nightJigTon) / Math.max(dayJigTon, nightJigTon) * 100).toFixed(1),
           s: dayJigTon >= nightJigTon ? t('zn.shift.day') : t('zn.shift.night')
@@ -697,7 +697,7 @@
       return '<tr>' +
         '<td class="name">' + esc(b.batchNumber || '—') + '</td>' +
         '<td>' + esc(b.product || t('pt.noProduct')) + '</td>' +
-        '<td class="num">' + (Number(b.weight) || 0).toLocaleString() + '</td>' +
+        '<td class="num">' + (Number(b.weight) || 0).toLocaleString('en-US') + '</td>' +
         '<td>' + esc(stage) + '</td>' +
         '<td class="num">' + mins + ' ' + esc(t('mgr.min')) + '</td>' +
       '</tr>';
