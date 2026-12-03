@@ -15,7 +15,16 @@
    it. Those come straight from the balanced equations:
 
      2FeCl2 + H2O2 + 2HCl -> 2FeCl3 + 2H2O    0.3046 g H2O2 per g Fe
-     FeCl3 + 3NH4OH -> Fe(OH)3 + 3NH4Cl       0.9149 g NH3  per g Fe
+     FeCl3 + 3NH4OH -> Fe(OH)3 + 3NH4Cl       (3 NH3 per Fe(III))
+
+   The oxidation step consumes one acid (H+) per iron, and that acid would
+   otherwise need its own ammonia. Combined, the net reaction is
+
+     2Fe2+ + H2O2 + 4NH3 + 4H2O -> 2Fe(OH)3 + 4NH4+
+
+   i.e. 2 mol NH3 per mol Fe = 0.6099 g NH3 per g Fe (not 3 mol, 0.9149),
+   and 2 mol NH4Cl per mol Fe. The earlier 3-mol figure counted that acid
+   twice and ran about 50% high.
 
    The ammonia figure is what to PREPARE, not what to pump: the real dose
    is decided by watching the pH, which is why the empirical panel above
@@ -29,8 +38,8 @@
   /* Molar masses, and the gram ratios that follow from the equations above. */
   const M_Fe = 55.845, M_H2O2 = 34.0147, M_NH3 = 17.031, M_NH4Cl = 53.491;
   const G_H2O2_PER_G_FE = (M_H2O2 / 2) / M_Fe;
-  const G_NH3_PER_G_FE = (3 * M_NH3) / M_Fe;
-  const G_NH4CL_PER_G_FE = (3 * M_NH4Cl) / M_Fe;
+  const G_NH3_PER_G_FE = (2 * M_NH3) / M_Fe;
+  const G_NH4CL_PER_G_FE = (2 * M_NH4Cl) / M_Fe;
 
   const DEFAULTS = { v: 27720, fe0: 1.8, fe1: 0.5, hc: 35, hd: 1.13, ex: 1.3, ac: 25, ad: 0.907, ph: 4.5 };
   const STORE = 'kgc-fluxcalc-inputs';

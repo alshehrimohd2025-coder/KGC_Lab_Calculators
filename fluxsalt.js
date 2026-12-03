@@ -39,7 +39,7 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const num = v => { const n = Number(v); return v === '' || v == null || !isFinite(n) ? NaN : n; };
-  const fmt = (v, d) => Number(v).toLocaleString(undefined, { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
+  const fmt = (v, d) => Number(v).toLocaleString('en-US', { maximumFractionDigits: d || 0, minimumFractionDigits: d || 0 });
   const canEdit = () => typeof IS_EDITOR !== 'undefined' && IS_EDITOR && typeof IS_AUTHED !== 'undefined' && IS_AUTHED;
   const sg = be => 145 / (145 - be);
   const be = g => 145 - 145 / g;
@@ -224,7 +224,9 @@
       database.ref('flux_salt_additions').push(rec)
         // salt in the bath has left the store: keep the stock figure (and its
         // low-stock alert) true without anyone remembering to update it
-        .then(() => database.ref('inventory/flux_salt/qty').transaction(q => Math.max(0, (Number(q) || 0) - kg)))
+        .then(() => (window.KGCLab && window.KGCLab.moveStock)
+          ? window.KGCLab.moveStock('flux_salt', 'out', kg, 'Flux salt addition ' + date, { clamp: true })
+          : database.ref('inventory/flux_salt/qty').transaction(q => Math.max(0, (Number(q) || 0) - kg)))
         .then(() => say(isFinite(b1) ? t('fs.saved') : t('fs.savedNoAfter')))
         .catch(e => say(t('coat.failed') + ' ' + e.message, true));
     });

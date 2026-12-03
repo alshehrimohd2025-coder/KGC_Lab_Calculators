@@ -1,0 +1,194 @@
+/* KGC — final design layer.
+   Loaded after every other stylesheet in <head>, so it settles the colour
+   tokens and the shared pieces (page header, tabs, sections, cards) that the
+   earlier layers each restyled. Presentation only: no visibility or role
+   rules live here. Arabic headings keep letter-spacing at 0 so the script
+   stays joined. */
+
+/* ---------- tokens ---------- */
+:root {
+  --ground:#f3f5f8; --surface:#fff; --recess:#f5f7fa;
+  --ink:#132036; --ink-2:#43526a; --ink-3:#5f6f86;
+  --line:#e1e6ee; --line-strong:#c4cddb;
+  --brand:#2152c4; --brand-soft:#ebf1fd; --brand-line:#bccdf2;
+  --button-bg:#2152c4; --button-ink:#fff;
+  --fact:#2152c4; --fact-soft:#ebf1fd; --fact-line:#bccdf2;
+  --accent:#0f6f63; --accent-2:#16897a; --accent-soft:#e5f3ef; --accent-line:#a6d4c9;
+  --warn:#955a12; --warn-soft:#fdf4e4; --warn-line:#e6c995;
+  --crit:#b23a4b; --crit-soft:#fdeff1; --crit-line:#ebbdc5;
+  --nav-bg:#0f1c30;
+  --chart:#2152c4; --chart-secondary:#8aa7e6;
+  --r-sm:6px; --r-md:10px; --r-lg:12px;
+  --e1:0 1px 2px rgb(16 28 48 / 5%);
+  --e2:0 1px 2px rgb(16 28 48 / 5%), 0 6px 16px -6px rgb(16 28 48 / 10%);
+  --e3:0 14px 36px -10px rgb(16 28 48 / 22%);
+  --shadow:var(--e1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground:#0d1626; --surface:#152035; --recess:#1a2740;
+    --ink:#e9eef8; --ink-2:#bccadf; --ink-3:#97a8c2;
+    --line:#26354f; --line-strong:#3e5273;
+    --brand:#8fb0ff; --brand-soft:#1c2f52; --brand-line:#3c5a8f;
+    --button-bg:#3563cf; --button-ink:#fff;
+    --fact:#8fb0ff; --fact-soft:#1c2f52; --fact-line:#3c5a8f;
+    --accent:#6fcab8; --accent-2:#86d8c7; --accent-soft:#16332e; --accent-line:#2f6b5f;
+    --warn:#f0b866; --warn-soft:#33281a; --warn-line:#6f5733;
+    --crit:#ff9aa9; --crit-soft:#3a2230; --crit-line:#7a4558;
+    --nav-bg:#0a1322; --chart:#8fb0ff; --chart-secondary:#4f6fae;
+    --e1:0 1px 2px rgb(0 0 0 / 35%);
+    --e2:0 1px 2px rgb(0 0 0 / 35%), 0 8px 20px -8px rgb(0 0 0 / 50%);
+    --e3:0 16px 40px -12px rgb(0 0 0 / 65%);
+  }
+}
+:root[data-theme="dark"] {
+  --ground:#0d1626; --surface:#152035; --recess:#1a2740;
+  --ink:#e9eef8; --ink-2:#bccadf; --ink-3:#97a8c2;
+  --line:#26354f; --line-strong:#3e5273;
+  --brand:#8fb0ff; --brand-soft:#1c2f52; --brand-line:#3c5a8f;
+  --button-bg:#3563cf; --button-ink:#fff;
+  --fact:#8fb0ff; --fact-soft:#1c2f52; --fact-line:#3c5a8f;
+  --accent:#6fcab8; --accent-2:#86d8c7; --accent-soft:#16332e; --accent-line:#2f6b5f;
+  --warn:#f0b866; --warn-soft:#33281a; --warn-line:#6f5733;
+  --crit:#ff9aa9; --crit-soft:#3a2230; --crit-line:#7a4558;
+  --nav-bg:#0a1322; --chart:#8fb0ff; --chart-secondary:#4f6fae;
+  --e1:0 1px 2px rgb(0 0 0 / 35%);
+  --e2:0 1px 2px rgb(0 0 0 / 35%), 0 8px 20px -8px rgb(0 0 0 / 50%);
+  --e3:0 16px 40px -12px rgb(0 0 0 / 65%);
+}
+
+/* ---------- browser surfaces ---------- */
+html body { background:var(--ground); color:var(--ink); }
+::selection { background:color-mix(in srgb, var(--brand) 24%, transparent); color:inherit; }
+html { scrollbar-color:var(--line-strong) transparent; }
+:is(table, .idstrip, .pt-stat, .res, .rv, .fs-res, .tk-sum, .mg-col-v, .chart-headline, input[type="number"]) {
+  font-variant-numeric:tabular-nums;
+}
+html[dir="rtl"] :is(h1, h2, h3, .sectitle, .experience-section-head h2) { letter-spacing:0; }
+
+/* ---------- top bar ---------- */
+html .experience-toolbar { min-height:60px; padding-block:10px; }
+html .experience-tools { gap:12px; }
+html .experience-toolbar .syncbar {
+  display:inline-flex; align-items:center; gap:7px; margin:0; padding:4px 11px;
+  border-radius:999px; font-size:11.5px; line-height:1.6; width:auto; white-space:nowrap;
+  background:var(--recess); border:1px solid var(--line); color:var(--ink-3);
+}
+html .experience-toolbar .syncbar .dot { width:7px; height:7px; }
+html .experience-toolbar .syncbar.on { color:var(--accent); border-color:var(--accent-line); background:var(--accent-soft); }
+html .experience-toolbar .syncbar.down { color:var(--warn); border-color:var(--warn-line); background:var(--warn-soft); }
+html .experience-toolbar .syncbar.wait .dot { animation:kgc-pulse 1.4s ease-in-out infinite; }
+@keyframes kgc-pulse { 50% { opacity:.3; } }
+
+/* ---------- page header ---------- */
+html body .masthead .wrap { padding-top:30px; padding-bottom:6px; }
+html body .masthead .brandrow { margin-bottom:6px; }
+html body .masthead h1 { font-size:26px; line-height:1.4; font-weight:600; letter-spacing:-.01em; }
+html[dir="rtl"] body .masthead h1 { letter-spacing:0; }
+html .experience-description { max-width:78ch; margin:0; font-size:13.5px; line-height:1.85; color:var(--ink-3); }
+
+/* tabs for pages that share one menu entry */
+.pagetabs {
+  display:flex; gap:2px; margin-top:20px; border-bottom:1px solid var(--line);
+  overflow-x:auto; scrollbar-width:none;
+}
+.pagetabs::-webkit-scrollbar { display:none; }
+.pagetabs[hidden] { display:none; }
+.pagetabs button {
+  appearance:none; background:none; border:0; border-bottom:2px solid transparent;
+  margin-bottom:-1px; padding:10px 16px; border-radius:6px 6px 0 0;
+  font:500 13.5px/1.6 var(--sans); color:var(--ink-3); white-space:nowrap; cursor:pointer;
+  transition:color .15s ease, border-color .15s ease, background-color .15s ease;
+}
+.pagetabs button:hover { color:var(--ink); background:var(--recess); }
+.pagetabs button[aria-selected="true"] { color:var(--brand); border-bottom-color:var(--brand); font-weight:600; }
+.pagetabs button:focus-visible { outline:2px solid var(--brand); outline-offset:-2px; }
+
+/* key figures for the page: one quiet band, not a row of cards */
+html body .idstrip {
+  margin-top:20px; display:flex; flex-wrap:wrap; border:1px solid var(--line);
+  border-radius:var(--r-md); background:var(--surface); box-shadow:none; overflow:hidden;
+}
+html body .idcell { flex:1 1 150px; padding:12px 20px; border-inline-end:1px solid var(--line); min-width:0; }
+html body .idcell:last-child { border-inline-end:0; }
+html body .idcell .k { font:500 11.5px/1.6 var(--sans); color:var(--ink-3); margin:0 0 2px; letter-spacing:0; }
+html body .idcell .v { font:500 20px/1.4 var(--mono); color:var(--ink); letter-spacing:-.02em; }
+html body .idcell .v small { font:400 11px var(--sans); color:var(--ink-3); letter-spacing:0; }
+.mode-view .pagetabs { display:none; }
+
+/* ---------- sections ---------- */
+/* numbered badges carried no information (and used other digits than the
+   rest of the site); the tank code badge on the degreaser section stays */
+.secnum:not([data-i18n]) { display:none !important; }
+.experience-overline { display:none; }
+.app-page :is(.sechead, .secsub).lead-dup { display:none; }
+html body .app-page:not(#page-tanks) .secsub { padding-inline-start:0; max-width:80ch; }
+html body .app-page:not(#page-tanks) .sectitle { font-size:19px; font-weight:600; line-height:1.45; }
+html body .app-page:not(#page-tanks) > section,
+html body .app-page:not(#page-tanks) .lab-section { margin-bottom:40px; }
+.app-page.wrap { padding-top:24px; }
+
+/* ---------- surfaces: one radius scale, borders before shadows ---------- */
+html body .app-page:not(#page-tanks) { --work-radius:12px; --work-shadow:var(--e1); }
+html body #page-tasks .tk-item { border-radius:12px; box-shadow:var(--e1); }
+html body #tanks-dashboard { border-radius:12px; box-shadow:var(--e1); }
+html body :is(.lab-chart-card, .zn-chart-card) { border-radius:12px; box-shadow:var(--e1); }
+html body .pt-stat { border-radius:10px; box-shadow:none; }
+html body .tablewrap { border-radius:10px; }
+html body .btn { border-radius:8px; }
+
+/* status shows as a full tinted border plus the existing label, never a
+   stripe down one side of a box */
+html body .tk-item, html body #page-tasks .tk-item { border:1px solid var(--line); }
+html body .tk-item:is(.tk-k-review, .tk-k-breach) { border-color:var(--warn-line); }
+html body .tk-item.tk-k-breach.crit { border-color:var(--crit-line); }
+html body .att-item { border:1px solid color-mix(in srgb, var(--ac) 40%, var(--line)); }
+html body #mgr-alerts .mg-status { border:1px solid var(--warn-line); }
+html body .app-page:not(#page-tanks) .notice { border:1px solid var(--warn-line); }
+html body .formula, html body .app-page:not(#page-tanks) .formula {
+  border:1px solid var(--line); background:var(--recess); border-radius:10px;
+}
+html body .calc-note { border:1px solid var(--fact-line); border-radius:10px; }
+
+/* summary figures: one joined band instead of a row of separate cards. The
+   1px gaps over the line colour draw the dividers, and flex rows always fill,
+   so it still reads right when the cells wrap onto a second row. */
+html body .app-page:not(#page-tanks) .pt-stats, html body #page-tanks .pt-stats {
+  display:flex; flex-wrap:wrap; gap:1px; background:var(--line);
+  border:1px solid var(--line); border-radius:10px; overflow:hidden;
+}
+html body .app-page:not(#page-tanks) .pt-stats > .pt-stat, html body #page-tanks .pt-stats > .pt-stat {
+  flex:1 1 150px; min-width:0; border:0; border-radius:0; box-shadow:none;
+  background:var(--surface); padding:12px 18px;
+}
+html body .app-page:not(#page-tanks) .pt-stats > .pt-stat.hot, html body #page-tanks .pt-stats > .pt-stat.hot { background:var(--warn-soft); }
+html body .app-page:not(#page-tanks) .pt-stats > .pt-stat .v, html body #page-tanks .pt-stats > .pt-stat .v { font-size:22px; font-weight:500; line-height:1.45; }
+html body .app-page:not(#page-tanks) .pt-stats > .pt-stat .k, html body #page-tanks .pt-stats > .pt-stat .k { margin-bottom:4px; }
+
+/* ---------- side navigation ---------- */
+html.mode-edit .topnav button[data-page].active { background:#1f3b6b; box-shadow:none; }
+html.mode-edit .topnav button[data-page]:hover:not(.active) { background:rgb(255 255 255 / 6%); }
+
+/* ---------- embedded iron capacity calculator ---------- */
+.ironcap-frame { display:block; width:100%; min-height:640px; border:0; background:transparent; color-scheme:normal; }
+
+/* ---------- motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
+/* ---------- small screens ---------- */
+@media (max-width: 720px) {
+  html body .masthead .wrap { padding-top:20px; }
+  html body .masthead h1 { font-size:22px; }
+  .pagetabs { margin-inline:-16px; padding-inline:16px; }
+  .pagetabs button { padding:10px 12px; font-size:13px; }
+  html body .idcell { flex-basis:120px; padding:10px 14px; }
+  html body .idcell .v { font-size:18px; }
+  html .experience-toolbar .syncbar span:not(.dot) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html .experience-toolbar .syncbar { padding:6px; }
+}
+
+@media print {
+  .pagetabs, .experience-toolbar .syncbar { display:none !important; }
+}

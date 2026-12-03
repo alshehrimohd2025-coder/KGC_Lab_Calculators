@@ -146,7 +146,7 @@ test('Excel and email include all additions and operating events without row tru
   assert.match(text, /Addition number 64/);
   assert.match(text, /Transfer pump failure/);
   assert.match(text, /Expected — not verified by measurement/);
-  assert.match(text, /Additions by execution date/);
+  assert.match(text, /Additions by date/);
   assert.doesNotMatch(text, /more rows not shown/);
   assert.match(h.xlsx.emailText(m), /Added:.*650/);
   assert.match(h.xlsx.emailText(m), /Transfer pump failure/);

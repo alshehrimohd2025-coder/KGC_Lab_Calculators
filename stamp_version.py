@@ -15,6 +15,7 @@ ver = time.strftime('%Y%m%d%H%M%S')
 p = os.path.join(HERE, 'index.html')
 s = io.open(p, encoding='utf-8').read()
 s = re.sub(r'((?:src|href)="(?!https?:|//)[\w./-]+\.(?:js|css))(?:\?v=[^"]*)?"', r'\1?v=' + ver + '"', s)
+s = re.sub(r'(<iframe src="[\w./-]+\.html)(?:\?v=[^"]*)?"', r'\1?v=' + ver + '"', s)
 s = re.sub(r'<meta name="app-version" content="[^"]*">', '<meta name="app-version" content="' + ver + '">', s)
 if 'name="app-version"' not in s:
     s = s.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="app-version" content="' + ver + '">', 1)

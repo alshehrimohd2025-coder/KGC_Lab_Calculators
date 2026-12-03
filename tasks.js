@@ -575,8 +575,8 @@
   }
 
   function goPage(id) {
-    const btn = document.querySelector('.topnav button[data-page="' + id + '"]');
-    if (btn && typeof showAppPage === 'function') showAppPage(id, btn);
+    // showAppPage finds the menu entry itself: some pages are tabs of a merged entry
+    if (typeof showAppPage === 'function') showAppPage(id);
   }
 
   /** Append to the follow-up history (lab_tasks_log). */

@@ -405,7 +405,7 @@
            because without it the figure would be a guess dressed as a number. */
         if (e.tonnesToWarn != null) {
           sub += '<br><b>' + esc(t('lab.tonnesLeft', {
-            n: Math.max(0, e.tonnesToWarn).toLocaleString()
+            n: Math.max(0, e.tonnesToWarn).toLocaleString('en-US')
           })) + '</b> · ' + esc(t('lab.fePerTonne', { v: e.fePerTonne.toFixed(3) }));
         }
       }
@@ -533,12 +533,12 @@
       const total = Number(item.received);
       const used = Number(item.used);
       const details = isFinite(total) && isFinite(used)
-        ? esc(t('lab.inv.received')) + ': ' + total.toLocaleString() + ' ' + esc(item.unit || d.unit) +
-          ' · ' + esc(t('lab.inv.used')) + ': ' + used.toLocaleString() + ' ' + esc(item.unit || d.unit)
+        ? esc(t('lab.inv.received')) + ': ' + total.toLocaleString('en-US') + ' ' + esc(item.unit || d.unit) +
+          ' · ' + esc(t('lab.inv.used')) + ': ' + used.toLocaleString('en-US') + ' ' + esc(item.unit || d.unit)
         : esc(t('lab.inv.available'));
       return '<div class="lab-inv' + (low ? ' low' : '') + '">' +
         '<div class="lab-inv-name">' + esc(t('lab.item.' + d.key)) + '</div>' +
-        '<div class="lab-inv-qty">' + qty.toLocaleString() + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
+        '<div class="lab-inv-qty">' + qty.toLocaleString('en-US') + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
         '<div class="lab-inv-bar"><span style="width:' + pct.toFixed(0) + '%"></span></div>' +
         '<div class="lab-inv-min">' + details + '</div>' +
         '<div class="lab-inv-min">' + esc(status) + '</div>' +
@@ -546,41 +546,194 @@
     }).join('');
   }
 
+  const stockMsg = {};     // key -> {m, bad}: last result shown on the card
+  let inventoryLog = {};   // pushId -> {key, type, qty, before, after, unit, note, date, ts}
+
+  /* Stock movements. Every receipt, issue and count correction goes through
+     one transaction on the item, so two people (or two tabs) can never
+     overwrite each other, and each is written to inventory_log so the
+     balance can always be explained. */
+  function moveStock(key, type, amount, note, opts) {
+    const def = DEFAULT_INVENTORY.find(x => x.key === key);
+    if (!def) return Promise.reject(new Error('unknown item'));
+    if (!IS_EDITOR || !IS_AUTHED) return Promise.reject(new Error('auth'));
+    const amt = Number(amount);
+    if (!isFinite(amt) || amt < 0 || (type !== 'set' && amt <= 0)) return Promise.reject(new Error('amount'));
+    const clamp = !!(opts && opts.clamp);
+    let before = 0, after = 0, applied = 0, refused = false;
+    return seedWarehouseSnapshot().then(function () {
+      return database.ref('inventory/' + key).transaction(function (cur) {
+        refused = false;
+        const base = Object.assign({}, def, cur || {});
+        const q = Number(base.qty) || 0;
+        let nq = q;
+        if (type === 'in') {
+          nq = q + amt; applied = amt;
+          base.received = (isFinite(Number(base.received)) ? Number(base.received) : q) + amt;
+        } else if (type === 'out') {
+          if (amt > q && !clamp) { refused = true; return; }
+          applied = Math.min(amt, q); nq = q - applied;
+          base.used = (isFinite(Number(base.used)) ? Number(base.used) : 0) + applied;
+        } else { nq = amt; applied = amt; }
+        before = q; after = nq; base.qty = nq;
+        return base;
+      });
+    }).then(function (res) {
+      if (refused || !res || !res.committed) { const e = new Error('insufficient'); e.code = 'insufficient'; throw e; }
+      return database.ref('inventory_log').push({
+        key: key, type: type, qty: applied, before: before, after: after,
+        unit: def.unit, note: String(note || '').trim().slice(0, 120) || null,
+        date: dayKey(), ts: Date.now()
+      }).then(function () { return { before: before, after: after }; });
+    });
+  }
+
+  function setMinimum(key, value) {
+    const v = Number(value);
+    if (!IS_EDITOR || !IS_AUTHED || !isFinite(v) || v < 0) return Promise.reject(new Error('amount'));
+    return seedWarehouseSnapshot().then(function () {
+      return database.ref('inventory/' + key + '/min').set(v);
+    });
+  }
+
   function renderInventory() {
     const mount = document.getElementById('lab-inventory');
     if (!mount) return;
+    const canEdit = IS_EDITOR && IS_AUTHED;
+
+    /* The grid is redrawn whenever stock changes anywhere, so keep what the
+       operator has typed, which box has the cursor and which panels are open. */
+    const FIELDS = ['amt', 'note', 'set', 'min'];
+    const keep = {}, open = {};
+    FIELDS.forEach(function (f) {
+      mount.querySelectorAll('[data-' + f + ']').forEach(function (el) { keep[f + ':' + el.getAttribute('data-' + f)] = el.value; });
+    });
+    mount.querySelectorAll('details[data-more][open]').forEach(function (el) { open[el.getAttribute('data-more')] = true; });
+    const act = document.activeElement;
+    let focusId = null;
+    if (act && mount.contains(act)) FIELDS.forEach(function (f) { if (act.getAttribute('data-' + f)) focusId = f + ':' + act.getAttribute('data-' + f); });
+
     mount.innerHTML = DEFAULT_INVENTORY.map(function (d) {
       const item = effectiveInventoryItem(d);
       const qty = Number(item.qty) || 0;
       const min = Number(item.min) || 0;
-      const low = min > 0 && qty <= min;
+      const low = qty <= 0 || (min > 0 && qty <= min);
       const pct = min > 0 ? Math.max(0, Math.min(100, qty / (min * 3) * 100)) : (qty > 0 ? 100 : 0);
+      const unit = esc(item.unit || d.unit);
+      const label = esc(t('lab.item.' + d.key));
       return '<div class="lab-inv' + (low ? ' low' : '') + '">' +
-        '<div class="lab-inv-name">' + esc(t('lab.item.' + d.key)) + '</div>' +
-        '<div class="lab-inv-qty">' + qty.toLocaleString() + '<small>' + esc(item.unit || d.unit) + '</small></div>' +
+        '<div class="lab-inv-name">' + label + '</div>' +
+        '<div class="lab-inv-qty">' + qty.toLocaleString('en-US') + '<small>' + unit + '</small></div>' +
         '<div class="lab-inv-bar"><span style="width:' + pct.toFixed(0) + '%"></span></div>' +
-        '<div class="lab-inv-min">' + esc(t('lab.min')) + ' ' + min.toLocaleString() + ' ' + esc(item.unit || d.unit) +
-          (low ? ' — <b style="color:var(--crit)">' + esc(t('lab.lowStock')) + '</b>' : '') + '</div>' +
-        '<input class="lab-inv-edit" type="number" step="1" value="' + qty + '" data-inv="' + d.key + '" aria-label="' + esc(t('lab.item.' + d.key)) + '">' +
+        '<div class="lab-inv-min">' + esc(t('lab.min')) + ' ' + min.toLocaleString('en-US') + ' ' + unit +
+          (low ? ' — <b style="color:var(--crit)">' + esc(qty <= 0 ? t('lab.outOfStock') : t('lab.lowStock')) + '</b>' : '') + '</div>' +
+        (canEdit ?
+          '<div class="lab-inv-ctl">' +
+            '<input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-amt="' + d.key + '" placeholder="' + esc(t('lab.inv.amount')) + ' (' + unit + ')" aria-label="' + label + '">' +
+            '<input class="lab-inv-edit lab-inv-note" type="text" maxlength="120" data-note="' + d.key + '" placeholder="' + esc(t('lab.inv.notePh')) + '" aria-label="' + esc(t('lab.col.note')) + '">' +
+            '<div class="lab-inv-btns">' +
+              '<button type="button" class="btn mini lab-inv-in" data-mv="in" data-k="' + d.key + '">+ ' + esc(t('lab.inv.receive')) + '</button>' +
+              '<button type="button" class="btn mini danger lab-inv-out" data-mv="out" data-k="' + d.key + '">− ' + esc(t('lab.inv.issue')) + '</button>' +
+            '</div>' +
+            '<details class="lab-inv-more" data-more="' + d.key + '"' + (open[d.key] ? ' open' : '') + '><summary>' + esc(t('lab.inv.adjust')) + '</summary>' +
+              '<label>' + esc(t('lab.inv.countLabel')) + '</label>' +
+              '<div class="lab-inv-row"><input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-set="' + d.key + '" value="' + qty + '">' +
+              '<button type="button" class="btn mini" data-mv="set" data-k="' + d.key + '">' + esc(t('lab.inv.apply')) + '</button></div>' +
+              '<label>' + esc(t('lab.inv.minLabel')) + '</label>' +
+              '<div class="lab-inv-row"><input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-min="' + d.key + '" value="' + min + '">' +
+              '<button type="button" class="btn mini" data-mv="min" data-k="' + d.key + '">' + esc(t('lab.inv.apply')) + '</button></div>' +
+            '</details>' +
+            '<div class="lab-inv-msg" data-msg="' + d.key + '" role="status"' +
+              (stockMsg[d.key] ? ' style="color:var(--' + (stockMsg[d.key].bad ? 'crit' : 'accent') + ')">' + esc(stockMsg[d.key].m) : '>') + '</div>' +
+          '</div>' : '') +
       '</div>';
     }).join('');
 
-    mount.querySelectorAll('[data-inv]').forEach(function (inp) {
-      inp.addEventListener('change', function () {
-        if (!IS_EDITOR || !IS_AUTHED) return;
-        const key = inp.getAttribute('data-inv');
-        const def = DEFAULT_INVENTORY.find(x => x.key === key);
-        database.ref('inventory/' + key).update({
-          qty: Number(inp.value) || 0,
-          min: (inventory[key] && inventory[key].min != null) ? inventory[key].min : def.min,
-          unit: (inventory[key] && inventory[key].unit) || def.unit
-        });
+    Object.keys(keep).forEach(function (id) {
+      const f = id.split(':')[0], k = id.slice(f.length + 1);
+      const el = mount.querySelector('[data-' + f + '="' + k + '"]');
+      // amount and note are always the operator's own typing; the count and
+      // minimum boxes follow the live figure unless the cursor is in them
+      if (el && (f === 'amt' || f === 'note' || id === focusId)) el.value = keep[id];
+    });
+    if (focusId) {
+      const f = focusId.split(':')[0], k = focusId.slice(f.length + 1);
+      const el = mount.querySelector('[data-' + f + '="' + k + '"]');
+      if (el) { try { el.focus(); } catch (e) {} }
+    }
+
+    if (!canEdit) return;
+    mount.querySelectorAll('[data-mv]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const key = btn.getAttribute('data-k'), mv = btn.getAttribute('data-mv');
+        // the card is redrawn the moment the stock changes, so look the
+        // fields and the message line up again by item rather than holding them
+        const field = function (f) { return mount.querySelector('[data-' + f + '="' + key + '"]'); };
+        const say = function (m, bad) {
+          stockMsg[key] = { m: m, bad: !!bad };
+          const el = mount.querySelector('[data-msg="' + key + '"]');
+          if (el) { el.textContent = m; el.style.color = bad ? 'var(--crit)' : 'var(--accent)'; }
+          setTimeout(function () {
+            if (stockMsg[key] && stockMsg[key].m === m) {
+              delete stockMsg[key];
+              const e2 = mount.querySelector('[data-msg="' + key + '"]'); if (e2) e2.textContent = '';
+            }
+          }, 6000);
+        };
+        const amtEl = field('amt'), noteEl = field('note');
+        let p;
+        if (mv === 'min') {
+          p = setMinimum(key, field('min').value);
+        } else if (mv === 'set') {
+          const v = field('set').value;
+          if (v === '' || !(Number(v) >= 0)) { say(t('lab.inv.errAmount'), true); return; }
+          p = moveStock(key, 'set', v, noteEl.value);
+        } else {
+          if (!(Number(amtEl.value) > 0)) { say(t('lab.inv.errAmount'), true); amtEl.focus(); return; }
+          p = moveStock(key, mv, amtEl.value, noteEl.value);
+        }
+        btn.disabled = true;
+        p.then(function () {
+          ['amt', 'note'].forEach(function (f) { const el = field(f); if (el) el.value = ''; });
+          say(t('lab.inv.saved'));
+        }).catch(function (e) {
+          say(e && e.code === 'insufficient' ? t('lab.inv.errInsufficient')
+            : e && (e.message === 'amount') ? t('lab.inv.errAmount')
+            : t('lab.inv.errSave') + (e && e.message ? ' ' + e.message : ''), true);
+        }).then(function () { btn.disabled = false; });
       });
     });
   }
 
+  function renderInventoryLog() {
+    const mount = document.getElementById('lab-inventory-log');
+    if (!mount) return;
+    if (!(IS_EDITOR && IS_AUTHED)) { mount.innerHTML = ''; return; }
+    const rows = Object.entries(inventoryLog)
+      .map(function (e) { return Object.assign({ _k: e[0] }, e[1]); })
+      .filter(function (r) { return r && r.key && r.type; })
+      .sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })
+      .slice(0, 30);
+    if (!rows.length) { mount.innerHTML = '<div class="lab-empty">' + esc(t('lab.inv.noLog')) + '</div>'; return; }
+    mount.innerHTML = '<h3 class="lab-inv-logtitle">' + esc(t('lab.inv.logTitle')) + '</h3><div class="tablewrap"><table><thead><tr>' +
+      '<th>' + esc(t('lab.col.date')) + '</th><th>' + esc(t('lab.inv.item')) + '</th><th>' + esc(t('lab.col.type')) + '</th>' +
+      '<th>' + esc(t('lab.inv.amount')) + '</th><th>' + esc(t('lab.inv.balance')) + '</th><th>' + esc(t('lab.col.note')) + '</th>' +
+      '</tr></thead><tbody>' + rows.map(function (r) {
+        const delta = r.type === 'set' ? (Number(r.after) - Number(r.before)) : (r.type === 'out' ? -Number(r.qty) : Number(r.qty));
+        const sign = delta > 0 ? '+' : (delta < 0 ? '−' : '');
+        const cls = r.type === 'in' ? 'pill-addition' : (r.type === 'out' ? 'pill-out' : 'pill-renewal');
+        const fmtN = function (v) { return Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+        return '<tr><td class="num">' + esc(r.date || '') + '</td>' +
+          '<td class="name">' + esc(t('lab.item.' + r.key)) + '</td>' +
+          '<td><span class="lab-type-pill ' + cls + '">' + esc(t('lab.inv.type.' + r.type)) + '</span></td>' +
+          '<td class="num">' + sign + fmtN(Math.abs(delta)) + ' ' + esc(r.unit || '') + '</td>' +
+          '<td class="num">' + fmtN(r.after) + ' ' + esc(r.unit || '') + '</td>' +
+          '<td>' + esc(r.note || '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
   function renderAllLab() {
-    renderTrends(); renderLife(); renderRenewals(); renderInventory(); renderManagerInventory();
+    renderTrends(); renderLife(); renderRenewals(); renderInventory(); renderInventoryLog(); renderManagerInventory();
   }
 
   /* ---------------- renewal form ---------------- */
@@ -633,6 +786,7 @@
     if (typeof window.renderTanksAll === 'function') window.renderTanksAll();
   });
   database.ref('inventory').on('value', s => { inventory = s.val() || {}; renderInventory(); renderManagerInventory(); });
+  database.ref('inventory_log').on('value', s => { inventoryLog = s.val() || {}; renderInventoryLog(); });
   /* The life estimate divides the iron rise by the tonnage put through, so a
      new production import changes the answer and has to redraw it. */
   database.ref('zinc_daily').on('value', renderLife);
@@ -654,6 +808,7 @@
        has edited yet still has the level the inventory page shows for it, and
        anything reading stock needs to see the same number the operator does. */
     seedWarehouseSnapshot: seedWarehouseSnapshot,
+    moveStock: moveStock,
     _inventory: function () {
       const out = {};
       DEFAULT_INVENTORY.forEach(function (d) {

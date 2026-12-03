@@ -118,7 +118,7 @@
   const esc = s => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-  const n = (v, d) => Number(v).toLocaleString(undefined, { maximumFractionDigits: d == null ? 2 : d });
+  const n = (v, d) => Number(v).toLocaleString('en-US', { maximumFractionDigits: d == null ? 2 : d });
 
   const STATUS = {
     good: ['ضمن النطاق', 'In range'], low: ['أقل من النطاق', 'Below range'], high: ['أعلى من النطاق', 'Above range'],
