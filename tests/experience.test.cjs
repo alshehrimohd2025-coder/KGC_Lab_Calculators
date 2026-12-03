@@ -85,3 +85,32 @@ test('the final design layer is the last stylesheet in <head>', () => {
   assert.equal(sheets[sheets.length - 1], 'kgc-ui.css');
   assert.ok(head.lastIndexOf('kgc-ui.css') > head.lastIndexOf('</style>'), 'after the inline head styles');
 });
+
+test('section switcher: every tagged section belongs to a declared group, with labels in both languages', () => {
+  const html = read('index.html');
+  const src = read('sections.js');
+  const i18n = loadI18n();
+  // groups declared per page in sections.js: [['key', 'i18n.key'], ...]
+  const declared = {};
+  for (const m of src.matchAll(/'(page-[a-z]+)': \{\s*groups: \[([^\n]+)\],/g)) {
+    declared[m[1]] = [...m[2].matchAll(/\['([a-z]+)', '([\w.]+)'\]/g)].map(g => ({ key: g[1], label: g[2] }));
+  }
+  assert.deepEqual(Object.keys(declared).sort(), ['page-flux', 'page-lab', 'page-pickling', 'page-tanks', 'page-zinc']);
+  // static tags in the markup point at a group of the page they sit in
+  for (const pageId of ['page-lab', 'page-flux']) {
+    const start = html.indexOf(`<div id="${pageId}"`);
+    const body = html.slice(start, html.indexOf('\n</div>', start));
+    const keys = new Set([...body.matchAll(/data-sec="([a-z]+)"/g)].map(m => m[1]));
+    assert.deepEqual([...keys].sort(), declared[pageId].map(g => g.key).sort(), `${pageId} tags match its groups`);
+  }
+  for (const lang of ['ar', 'en']) {
+    for (const key of ['sec.label', ...Object.values(declared).flat().map(g => g.label)]) {
+      assert.notEqual(i18n.tIn(lang, key), key, `${key} missing in ${lang}`);
+    }
+  }
+  // loads after the scripts that render the pages it switches
+  assert.ok(html.indexOf('src="sections.js') > html.indexOf('src="pickling.js'), 'after pickling.js');
+  assert.ok(html.indexOf('src="sections.js') > html.indexOf('src="zinc.js'), 'after zinc.js');
+  // hiding is screen-only, so printing a page prints every group
+  assert.match(read('kgc-ui.css'), /@media screen \{ html body \.sec-off \{ display:none !important; \} \}/);
+});
