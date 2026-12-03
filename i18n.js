@@ -241,6 +241,20 @@
       'nav.zincGroup': 'الزنك',
       'nav.tab.tasks': 'قائمة المهام',
       'nav.tabsLabel': 'أقسام الصفحة',
+      'sec.label': 'أجزاء الصفحة',
+      'sec.prod': 'الإنتاج والأداء',
+      'sec.flux': 'معالجة الفلكس',
+      'sec.degreaser': 'إزالة الشحوم',
+      'sec.iron': 'الحديد والتجديد',
+      'sec.doses': 'الجرعات من المعالجات',
+      'sec.salt': 'ملح الفلكس',
+      'sec.theory': 'الحساب النظري',
+      'sec.steps': 'الخطوات والسلامة',
+      'sec.pkStatus': 'الحالة والتوجيه',
+      'sec.calcs': 'الحاسبات',
+      'sec.summary': 'الملخص والرسوم',
+      'sec.days': 'الجدول اليومي',
+      'sec.rec': 'مطابقة المخزون',
       'nav.ironcap': 'حاسبة هامش الحديد',
       'experience.desc.ironcap': 'أدخل قراءات المختبر يدوياً وحد المصنع المعتمد. النتيجة مساعدة للحساب وليست إثباتاً للتشبع أو تصريحاً تلقائياً باستقبال الشحنة.',
       'sync.online': 'متصل',
@@ -1981,6 +1995,20 @@
       'nav.zincGroup': 'Zinc',
       'nav.tab.tasks': 'Task list',
       'nav.tabsLabel': 'Page sections',
+      'sec.label': 'Page parts',
+      'sec.prod': 'Production & performance',
+      'sec.flux': 'Flux treatment',
+      'sec.degreaser': 'Degreaser',
+      'sec.iron': 'Iron & renewals',
+      'sec.doses': 'Doses from treatments',
+      'sec.salt': 'Flux salt',
+      'sec.theory': 'Theoretical calculation',
+      'sec.steps': 'Steps & safety',
+      'sec.pkStatus': 'Status & routing',
+      'sec.calcs': 'Calculators',
+      'sec.summary': 'Summary & charts',
+      'sec.days': 'Daily table',
+      'sec.rec': 'Reconciliation',
       'nav.ironcap': 'Iron capacity',
       'experience.desc.ironcap': 'Enter the lab readings and the plant’s approved iron limit by hand. The result helps the calculation; it does not prove saturation or approve a load on its own. The calculator itself is in Arabic.',
       'sync.online': 'Online',
@@ -3531,6 +3559,7 @@
     applyStatic();
     document.querySelectorAll('[data-lang-btn]').forEach(b => {
       b.classList.toggle('on', b.getAttribute('data-lang-btn') === lang);
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-lang-btn') === lang));
     });
     listeners.forEach(fn => { try { fn(lang); } catch (e) { console.error(e); } });
   }

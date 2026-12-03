@@ -1,9 +1,10 @@
 /* KGC — final design layer.
    Loaded after every other stylesheet in <head>, so it settles the colour
    tokens and the shared pieces (page header, tabs, sections, cards) that the
-   earlier layers each restyled. Presentation only: no visibility or role
-   rules live here. Arabic headings keep letter-spacing at 0 so the script
-   stays joined. */
+   earlier layers each restyled. Which role sees which page stays in
+   index.html; the only hiding here is presentational (duplicate headings,
+   the section groups sections.js switches). Arabic headings keep
+   letter-spacing at 0 so the script stays joined. */
 
 /* ---------- tokens ---------- */
 :root {
@@ -104,6 +105,34 @@ html .experience-description { max-width:78ch; margin:0; font-size:13.5px; line-
 .pagetabs button[aria-selected="true"] { color:var(--brand); border-bottom-color:var(--brand); font-weight:600; }
 .pagetabs button:focus-visible { outline:2px solid var(--brand); outline-offset:-2px; }
 
+/* section switcher on long pages (sections.js): one group of sections at a
+   time. A segmented control, so it reads as a level below the page tabs. */
+.sectabs {
+  display:flex; gap:2px; width:max-content; max-width:100%; margin:6px 0 24px; padding:3px;
+  background:var(--recess); border:1px solid var(--line); border-radius:var(--r-md);
+  overflow-x:auto; scrollbar-width:none;
+}
+.sectabs::-webkit-scrollbar { display:none; }
+.sectabs[hidden] { display:none; }
+.sectabs button {
+  appearance:none; border:0; background:none; margin:0; padding:7px 15px; border-radius:7px;
+  font:500 13px/1.6 var(--sans); color:var(--ink-3); white-space:nowrap; cursor:pointer;
+  transition:color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+.sectabs button:hover { color:var(--ink); }
+/* brand fill keeps it apart from the neutral tool tabs inside a section (degreaser) */
+.sectabs button[aria-selected="true"] { background:var(--brand-soft); color:var(--brand); font-weight:600; box-shadow:inset 0 0 0 1px var(--brand-line); }
+.sectabs button:focus-visible { outline:2px solid var(--brand); outline-offset:-2px; }
+@media screen { html body .sec-off { display:none !important; } }   /* printing shows every group */
+#page-tanks > .sectabs { margin-top:28px; margin-bottom:0; }
+
+/* the manager's section links gave way to the switcher above */
+html body .experience-manager-nav { display:none; }
+
+/* language toggle: i18n.js marks the current language with .on */
+html body .langtog button.on { background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line), var(--e1); }
+html.mode-edit body .topnav .langtog button.on { background:#375782; color:#fff; box-shadow:none; }
+
 /* key figures for the page: one quiet band, not a row of cards */
 html body .idstrip {
   margin-top:20px; display:flex; flex-wrap:wrap; border:1px solid var(--line);
@@ -183,6 +212,8 @@ html.mode-edit .topnav button[data-page]:hover:not(.active) { background:rgb(255
   html body .masthead h1 { font-size:22px; }
   .pagetabs { margin-inline:-16px; padding-inline:16px; }
   .pagetabs button { padding:10px 12px; font-size:13px; }
+  .sectabs { width:auto; }
+  .sectabs button { padding:7px 12px; font-size:12.5px; }
   html body .idcell { flex-basis:120px; padding:10px 14px; }
   html body .idcell .v { font-size:18px; }
   html .experience-toolbar .syncbar span:not(.dot) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
@@ -190,5 +221,5 @@ html.mode-edit .topnav button[data-page]:hover:not(.active) { background:rgb(255
 }
 
 @media print {
-  .pagetabs, .experience-toolbar .syncbar { display:none !important; }
+  .pagetabs, .sectabs, .experience-toolbar .syncbar { display:none !important; }
 }
