@@ -94,6 +94,11 @@
   border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   background: var(--surface); color: var(--ink);
 }
+/* quantity boxes are text fields (lab.js reads Arabic digits itself), so
+   restate the number look the generic text-field rule would otherwise replace */
+.lab-inv-edit[inputmode="decimal"] { font-family: var(--mono); direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
+.lab-inv-edit[inputmode="decimal"]:placeholder-shown { font-family: var(--sans); direction: rtl; text-align: right; color: var(--ink-3); }
+html[dir="ltr"] .lab-inv-edit[inputmode="decimal"]:placeholder-shown { direction: ltr; text-align: left; }
 .lab-inv-edit:focus {
   outline: none; border-color: var(--accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
