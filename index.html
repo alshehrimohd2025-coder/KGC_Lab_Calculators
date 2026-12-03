@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261202115558">
+<meta name="app-version" content="20261203064850">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>حاسبات مختبر جلفنة KGC</title>
 <script>
@@ -16,15 +16,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="production.css?v=20261202115558">
-<link rel="stylesheet" href="lab.css?v=20261202115558">
-<link rel="stylesheet" href="degreaser.css?v=20261202115558">
-<link rel="stylesheet" href="workflow.css?v=20261202115558">
-<link rel="stylesheet" href="weekly_export_options.css?v=20261202115558">
-<link rel="stylesheet" href="experience.css?v=20261202115558">
-<link rel="stylesheet" href="workspace-design.css?v=20261202115558">
-<script src="autoupdate.js?v=20261202115558"></script>
-<script src="i18n.js?v=20261202115558"></script>
+<link rel="stylesheet" href="production.css?v=20261203064850">
+<link rel="stylesheet" href="lab.css?v=20261203064850">
+<link rel="stylesheet" href="degreaser.css?v=20261203064850">
+<link rel="stylesheet" href="workflow.css?v=20261203064850">
+<link rel="stylesheet" href="weekly_export_options.css?v=20261203064850">
+<link rel="stylesheet" href="experience.css?v=20261203064850">
+<link rel="stylesheet" href="workspace-design.css?v=20261203064850">
+<script src="autoupdate.js?v=20261203064850"></script>
+<script src="i18n.js?v=20261203064850"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -601,7 +601,8 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
 .signout-btn:hover{color:var(--crit); border-color:var(--crit-line)}
 .mode-edit:not(.authed) .signout-btn{display:none}
 </style>
-
+<!-- final design layer: must stay the last stylesheet in <head> -->
+<link rel="stylesheet" href="kgc-ui.css?v=20261203064850">
 </head>
 <body>
 <a class="experience-skip" href="#experience-main" data-i18n="experience.skip">انتقل إلى المحتوى</a>
@@ -636,7 +637,7 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
       <div class="nav-brand"><span class="experience-monogram" aria-hidden="true">KGC</span><div><span data-i18n="nav.brand">مختبر الجلفنة</span><small data-i18n="experience.navSub">التشغيل · المختبر · الجودة</small></div></div>
       <div class="navgroup">
         <span class="navgroup-label" data-i18n="nav.g.daily">يومي</span>
-        <button type="button" class="active" data-page="page-tasks" onclick="showAppPage('page-tasks', this)">
+        <button type="button" class="active" data-page="page-tasks" data-group="page-tasks page-actions" onclick="showAppPage('page-tasks', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 9l1.5 1.5L12 8"/><path d="M8 15l1.5 1.5L12 14"/><path d="M14.5 9.5H17M14.5 15.5H17"/></svg>
       <span data-i18n="nav.tasks">مهامي اليوم</span>
     </button>
@@ -648,20 +649,12 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9.5V13l2.5 1.5"/><path d="M9 2h6"/></svg>
       <span data-i18n="nav.timing">تتبع زمن الإنتاج</span>
     </button>
-        <button type="button" data-page="page-actions" onclick="showAppPage('page-actions', this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/><path d="M10.5 12h3"/><path d="M12.5 10.5l1.5 1.5-1.5 1.5"/></svg>
-      <span data-i18n="nav.actions">قبل الإجراء وبعده</span>
-    </button>
       </div>
       <div class="navgroup">
         <span class="navgroup-label" data-i18n="nav.g.lab">المختبر</span>
-        <button type="button" data-page="page-acid" onclick="showAppPage('page-acid', this)">
+        <button type="button" data-page="page-acid" data-group="page-acid page-pickling page-ironcap" onclick="showAppPage('page-acid', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6"/><path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3"/><path d="M7.5 14h9"/></svg>
-      <span data-i18n="nav.acid">حاسبة معايرة الحمض</span>
-    </button>
-        <button type="button" data-page="page-pickling" onclick="showAppPage('page-pickling', this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M5 6v11a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V6"/><path d="M8.5 11.5c1.5 0 1.5 1.5 3 1.5s1.5-1.5 3-1.5"/></svg>
-      <span data-i18n="nav.pickling">أحواض التخليل</span>
+      <span data-i18n="nav.picklingGroup">التخليل والحمض</span>
     </button>
         <button type="button" data-page="page-flux" onclick="showAppPage('page-flux', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><path d="M8 7h8"/><path d="M8 11.5h3M13 11.5h3M8 15.5h3M13 15.5h3"/></svg>
@@ -677,25 +670,14 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
     </button>
       </div>
       <div class="navgroup">
-        <span class="navgroup-label" data-i18n="nav.g.quality">الجودة</span>
-        <button type="button" data-page="page-coating" onclick="showAppPage('page-coating', this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="1"/><path d="M3 6h18"/><path d="M7 16v3"/><path d="M17 16v3"/></svg>
-      <span data-i18n="nav.coating">سماكة الطلاء</span>
-    </button>
-        <button type="button" data-page="page-standards" onclick="showAppPage('page-standards', this)">
+        <span class="navgroup-label" data-i18n="nav.g.mgmt">الجودة والإدارة</span>
+        <button type="button" data-page="page-standards" data-group="page-standards page-coating" onclick="showAppPage('page-standards', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
-      <span data-i18n="nav.standards">معايير التشغيل</span>
+      <span data-i18n="nav.qualityGroup">المعايير والطلاء</span>
     </button>
-      </div>
-      <div class="navgroup">
-        <span class="navgroup-label" data-i18n="nav.g.mgmt">الإدارة</span>
-        <button type="button" data-page="page-zinc" onclick="showAppPage('page-zinc', this)">
+        <button type="button" data-page="page-zinc" data-group="page-zinc page-zincbal" onclick="showAppPage('page-zinc', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M5 8h14"/><path d="M7 8l-2.5 6a3.5 3.5 0 0 0 5 0L7 8z"/><path d="M17 8l-2.5 6a3.5 3.5 0 0 0 5 0L17 8z"/></svg>
-      <span data-i18n="nav.zinc">كفاءة الزنك</span>
-    </button>
-        <button type="button" data-page="page-zincbal" onclick="showAppPage('page-zincbal', this)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-8"/><path d="M22 20H2"/></svg>
-      <span data-i18n="nav.zincbal">موازنة الزنك</span>
+      <span data-i18n="nav.zincGroup">الزنك</span>
     </button>
         <button type="button" data-page="page-weekly" onclick="showAppPage('page-weekly', this)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 15.5h7M9 8.5h3"/></svg>
@@ -711,13 +693,51 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
   </div>
 </nav>
 <script>
+/* Related pages share one menu entry and switch with tabs under the page
+   title. Every page keeps its own id, so any code that opens a page by id
+   (a task opening its action card, for example) still works. */
+function navButtonFor(pageId) {
+  return document.querySelector('.topnav button[data-page="' + pageId + '"]') ||
+    Array.from(document.querySelectorAll('.topnav button[data-group]')).find(function (b) {
+      return b.dataset.group.split(' ').indexOf(pageId) !== -1;
+    }) || null;
+}
+
+function renderPageTabs() {
+  const box = document.getElementById('pagetabs');
+  if (!box) return;
+  const nav = navButtonFor(currentPage);
+  const pages = nav && nav.dataset.group ? nav.dataset.group.split(' ') : [];
+  if (pages.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = pages.map(function (id) {
+    const on = id === currentPage;
+    return '<button type="button" role="tab" id="tab-' + id + '" aria-controls="' + id + '" aria-selected="' + on +
+      '" tabindex="' + (on ? '0' : '-1') + '" data-tab="' + id + '">' + t(PAGE_TAB_LABELS[id] || '') + '</button>';
+  }).join('');
+}
+const PAGE_TAB_LABELS = {
+  'page-tasks': 'nav.tab.tasks', 'page-actions': 'nav.actions',
+  'page-acid': 'nav.acid', 'page-pickling': 'nav.pickling', 'page-ironcap': 'nav.ironcap',
+  'page-standards': 'nav.standards', 'page-coating': 'nav.coating',
+  'page-zinc': 'nav.zinc', 'page-zincbal': 'nav.zincbal'
+};
+
 function showAppPage(pageId, btn) {
+  const page = document.getElementById(pageId);
+  if (!page) return;
+  const navBtn = (btn && btn.closest && btn.closest('.topnav')) ? btn : navButtonFor(pageId);
   document.querySelectorAll('.app-page').forEach(function(el) { el.classList.remove('active'); });
-  document.getElementById(pageId).classList.add('active');
-  document.querySelectorAll('.topnav button').forEach(function(b) { b.classList.remove('active'); });
-  btn.classList.add('active');
+  page.classList.add('active');
+  document.querySelectorAll('.topnav button[data-page]').forEach(function(b) { b.classList.remove('active'); });
+  if (navBtn) navBtn.classList.add('active');
   currentPage = pageId;
+  // the address keeps the open page (#acid, #zinc …), so a reload or an
+  // automatic update returns to it instead of the first page. Editor only:
+  // the manager view uses # links to jump between its own sections.
+  if (IS_EDITOR) { try { history.replaceState(null, '', location.pathname + location.search + '#' + pageId.slice(5)); } catch (e) {} }
   renderPageStrip();
+  renderPageTabs();
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.dispatchEvent(new CustomEvent('kgc:pagechange'));
 }
@@ -860,8 +880,30 @@ function renderPageStrip() {
 // The figures are live, so refresh the strip whenever the underlying data or
 // the language changes — not only on page switches.
 document.addEventListener('DOMContentLoaded', function () {
+  const fromAddress = IS_EDITOR && /^#[a-z]+$/.test(location.hash) ? document.getElementById('page-' + location.hash.slice(1)) : null;
+  if (fromAddress && fromAddress.classList.contains('app-page')) showAppPage(fromAddress.id);
   renderPageStrip();
-  if (window.I18N) I18N.onChange(renderPageStrip);
+  renderPageTabs();
+  if (window.I18N) { I18N.onChange(renderPageStrip); I18N.onChange(renderPageTabs); }
+  const tabs = document.getElementById('pagetabs');
+  if (tabs) {
+    tabs.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-tab]');
+      if (b && b.dataset.tab !== currentPage) { showAppPage(b.dataset.tab); document.getElementById('tab-' + b.dataset.tab).focus(); }
+    });
+    // arrow keys move between tabs, as in any tab list
+    tabs.addEventListener('keydown', function (e) {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) === -1) return;
+      const list = Array.from(tabs.querySelectorAll('[data-tab]'));
+      const i = list.findIndex(function (b) { return b.dataset.tab === currentPage; });
+      const rtl = document.documentElement.dir === 'rtl';
+      const step = (e.key === 'ArrowLeft') === rtl ? 1 : -1;
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? list.length - 1 : (i + step + list.length) % list.length;
+      e.preventDefault();
+      showAppPage(list[next].dataset.tab);
+      document.getElementById('tab-' + list[next].dataset.tab).focus();
+    });
+  }
   ['tanks_data', 'titration_log', 'production/batches', 'readings_log', 'renewals', 'zinc_daily']
     .forEach(function (path) {
       try { database.ref(path).on('value', function () { renderPageStrip(); }); } catch (e) {}
@@ -871,11 +913,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <div class="experience-toolbar">
   <div class="experience-location"><span class="experience-wordmark" aria-hidden="true">KGC<span></span></span><span data-i18n="experience.workspace">منظومة تشغيل الجلفنة</span><span class="experience-separator" aria-hidden="true">/</span><span id="experience-page-group"></span></div>
-  <div class="experience-tools"><time id="experience-date"></time><span class="experience-role" id="experience-role"></span><button type="button" class="experience-theme" id="experience-theme" data-i18n-title="experience.theme" aria-label="المظهر" data-i18n-aria="experience.theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg></button></div>
+  <div class="experience-tools"><div class="syncbar wait" id="syncbar" role="status"><span class="dot" aria-hidden="true"></span><span id="syncmsg" data-i18n="sync.connecting">جارٍ الاتصال…</span></div><time id="experience-date"></time><span class="experience-role" id="experience-role"></span><button type="button" class="experience-theme" id="experience-theme" data-i18n-title="experience.theme" aria-label="المظهر" data-i18n-aria="experience.theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg></button></div>
 </div>
 <header class="masthead" id="experience-main" tabindex="-1">
   <div class="wrap">
-    <p class="experience-kicker" data-i18n="experience.kicker">KGC / LABORATORY OPERATIONS</p>
     <div class="brandrow">
       <h1 class="title-edit" id="experience-page-title" data-i18n="head.title">حاسبات مختبر جلفنة KGC</h1>
       <h1 class="title-view" data-i18n="experience.managerTitle">نظرة شاملة على أداء المصنع</h1>
@@ -885,16 +926,13 @@ document.addEventListener('DOMContentLoaded', function () {
       </div>
     </div>
     <p class="experience-description" id="experience-description"></p>
+    <div class="pagetabs" id="pagetabs" role="tablist" aria-label="أقسام الصفحة" data-i18n-aria="nav.tabsLabel" hidden></div>
     <nav class="experience-manager-nav" aria-label="أقسام لوحة الإدارة" data-i18n-aria="experience.sections">
       <a href="#executive-overview" data-i18n="experience.overview">الوضع التشغيلي</a>
       <a href="#tanks-dashboard" data-i18n="experience.tanks">حالة خط المعالجة</a>
       <a href="#mgr-production" data-i18n="experience.production">الإنتاج واستهلاك الزنك</a>
       <a href="#manager-flux-treatment">معالجة الفلكس</a>
     </nav>
-    <div class="syncbar off" id="syncbar">
-      <span class="dot"></span>
-      <span id="syncmsg" data-i18n-html="sync.live"></span>
-    </div>
     <!-- filled per page by renderPageStrip(); the flux specs only belong on the flux page -->
     <div class="idstrip" id="idstrip"></div>
     <span id="id-count" hidden>0</span>
@@ -1898,10 +1936,10 @@ I18N.onChange(syncDocTitle);
 }
 </style>
 
-<div id="page-acid" class="app-page">
+<div id="page-acid" class="app-page wrap">
 <section class="acid-calc-section">
-  <div class="sechead"><span class="secnum">٢</span><h2 class="sectitle" data-i18n="acid.title">حاسبة معايرة الحمض</h2></div>
-  <p class="secsub" data-i18n="acid.sub">سجّل قراءة السحاحة وبيانات المعايرة وستحصل على عيارية وتركيز الحمض الأصلي تلقائياً.</p>
+  <div class="sechead lead-dup"><span class="secnum">٢</span><h2 class="sectitle" data-i18n="acid.title">حاسبة معايرة الحمض</h2></div>
+  <p class="secsub lead-dup" data-i18n="acid.sub">سجّل قراءة السحاحة وبيانات المعايرة وستحصل على عيارية وتركيز الحمض الأصلي تلقائياً.</p>
 
   <div class="calc-grid">
     <div class="input-group">
@@ -2257,10 +2295,10 @@ database.ref('titration_log').limitToLast(50).on('value', function(snapshot) {
   </div>
 </div>
 
-<script src="fluxcalc.js?v=20261202115558"></script>
+<script src="fluxcalc.js?v=20261203064850"></script>
 
 <div id="page-timing" class="app-page wrap"></div>
-<script src="production.js?v=20261202115558"></script>
+<script src="production.js?v=20261203064850"></script>
 
 <style>
 .std-note-en{display:none; margin-bottom:20px}
@@ -2306,8 +2344,8 @@ html:not(.authed) .spec-view-note{display:block}
 <div id="page-standards" class="app-page wrap">
 
   <section>
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="std.title">معايير التشغيل والتنبيهات الحية</h2></div>
-    <p class="secsub" data-i18n="std.sub">معيار داخلي لمصنع KGC، مبني على قراءاتكم الفعلية — يتحدّث تلقائياً مع كل معايرة.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="std.title">معايير التشغيل والتنبيهات الحية</h2></div>
+    <p class="secsub lead-dup" data-i18n="std.sub">معيار داخلي لمصنع KGC، مبني على قراءاتكم الفعلية — يتحدّث تلقائياً مع كل معايرة.</p>
 
     <p class="panel-label" data-i18n="std.live.title" style="margin:6px 0 12px">الحالة الحية لكل حوض مقابل معياره</p>
     <div class="std-grid" id="std-live"></div>
@@ -2340,21 +2378,22 @@ html:not(.authed) .spec-view-note{display:block}
 
 <!-- Pickling tanks — duty grade, routing and acid make-up (pickling.js) -->
 <div id="page-pickling" class="app-page wrap">
-  <section class="lab-section" aria-labelledby="capacity-title">
-    <div class="sechead"><h2 class="sectitle" id="capacity-title">حاسبة هامش الحديد | Iron capacity calculator</h2></div>
-    <p class="secsub">أدخل قراءات المختبر يدوياً وحد المصنع المعتمد. النتيجة مساعدة للحساب وليست إثباتاً للتشبع أو تصريحاً تلقائياً باستقبال الشحنة.</p>
-    <details open><summary style="cursor:pointer;font-weight:700;padding:12px">حاسبة هامش الحديد / Iron capacity calculator</summary>
-      <iframe src="hcl-capacity.html?v=20261202115558" title="حاسبة هامش الحديد في حوض التخليل" style="width:100%;height:1500px;border:1px solid var(--line);border-radius:12px;background:white" loading="lazy"></iframe>
-    </details>
-  </section>
   <div id="pickling-main"></div>
+</div>
+
+<!-- Iron capacity calculator (hcl-capacity.html), its own tab beside the pickling tanks -->
+<div id="page-ironcap" class="app-page wrap">
+  <section class="lab-section" aria-labelledby="capacity-title">
+    <div class="sechead lead-dup"><h2 class="sectitle" id="capacity-title" data-i18n="nav.ironcap">حاسبة هامش الحديد</h2></div>
+    <iframe class="ironcap-frame" id="ironcap-frame" src="hcl-capacity.html?v=20261202115558" title="حاسبة هامش الحديد في حوض التخليل" data-i18n-title="nav.ironcap" loading="lazy"></iframe>
+  </section>
 </div>
 
 <!-- Zinc mass balance from the jig sheets (zincbal.js) -->
 <div id="page-zincbal" class="app-page wrap">
   <section class="lab-section">
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="zb.title">موازنة الزنك</h2></div>
-    <p class="secsub" data-i18n="zb.sub">أين ذهب كل كيلو زنك: ما يطلبه المعيار، وما زاد عليه، وما أخذه الحديد النشط، وما ضاع خارج الطلاء.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="zb.title">موازنة الزنك</h2></div>
+    <p class="secsub lead-dup" data-i18n="zb.sub">أين ذهب كل كيلو زنك: ما يطلبه المعيار، وما زاد عليه، وما أخذه الحديد النشط، وما ضاع خارج الطلاء.</p>
     <div id="zb-body"></div>
   </section>
 </div>
@@ -2438,12 +2477,12 @@ html:not(.authed) .spec-view-note{display:block}
 
 </div>
 
-<script src="specs.js?v=20261202115558"></script>
+<script src="specs.js?v=20261203064850"></script>
 <div id="page-zinc" class="app-page wrap">
 
   <section class="lab-section">
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="zn.title">كفاءة استهلاك الزنك</h2></div>
-    <p class="secsub" data-i18n="zn.sub">ارفع تقرير الإنتاج الشهري (Excel) — يُقرأ في المتصفح مباشرة ويُقارن بحدّ المصنع 4%–9% المكتوب في الملف نفسه.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="zn.title">كفاءة استهلاك الزنك</h2></div>
+    <p class="secsub lead-dup" data-i18n="zn.sub">ارفع تقرير الإنتاج الشهري (Excel) — يُقرأ في المتصفح مباشرة ويُقارن بحدّ المصنع 4%–9% المكتوب في الملف نفسه.</p>
 
     <div class="zn-upload">
       <input type="file" id="zn-file" accept=".xlsx" aria-label="Daily production report">
@@ -2458,8 +2497,8 @@ html:not(.authed) .spec-view-note{display:block}
 <!-- The engineer's day: what needs doing, ranked (tasks.js) -->
 <div id="page-tasks" class="app-page wrap active">
   <section class="lab-section">
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="tk.title">مهامي اليوم</h2></div>
-    <p class="secsub" data-i18n="tk.sub">أعمال المختبر التي تحتاج متابعة اليوم، مرتبة حسب الأولوية. افتح المهمة وأدخل نتيجتها مباشرة، أو أجّلها مع ذكر السبب.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="tk.title">مهامي اليوم</h2></div>
+    <p class="secsub lead-dup" data-i18n="tk.sub">أعمال المختبر التي تحتاج متابعة اليوم، مرتبة حسب الأولوية. افتح المهمة وأدخل نتيجتها مباشرة، أو أجّلها مع ذكر السبب.</p>
     <div id="tasks-body"></div>
   </section>
 </div>
@@ -2467,8 +2506,8 @@ html:not(.authed) .spec-view-note{display:block}
 <!-- One card per addition or treatment: before, action, after, evaluation (actions.js) -->
 <div id="page-actions" class="app-page wrap">
   <section class="lab-section">
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="ac.title">قبل الإجراء وبعده</h2></div>
-    <p class="secsub" data-i18n="ac.sub">لكل إضافة أو معالجة بطاقة تربط المشكلة بالإجراء ونتيجته. القياسان يُحفظان معاً، والكمية المقترحة منفصلة عن الكمية المضافة فعلاً.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="ac.title">قبل الإجراء وبعده</h2></div>
+    <p class="secsub lead-dup" data-i18n="ac.sub">لكل إضافة أو معالجة بطاقة تربط المشكلة بالإجراء ونتيجته. القياسان يُحفظان معاً، والكمية المقترحة منفصلة عن الكمية المضافة فعلاً.</p>
     <div id="actions-body"></div>
   </section>
 </div>
@@ -2476,43 +2515,43 @@ html:not(.authed) .spec-view-note{display:block}
 <!-- Weekly report for management, generated from the records (weekly.js) -->
 <div id="page-weekly" class="app-page wrap">
   <section class="lab-section">
-    <div class="sechead"><span class="secnum">١</span><h2 class="sectitle" data-i18n="wk.title">التقرير الأسبوعي للإدارة</h2></div>
-    <p class="secsub" data-i18n="wk.sub">يتولد من سجلات الموقع ليوم أو أسبوع أو شهر. راجعه، أضف تعليقك تحت كل جزء وقائمة ما تحتاجه، ثم صدّره Excel لترسله بالإيميل أو اطبعه.</p>
+    <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="wk.title">التقرير الأسبوعي للإدارة</h2></div>
+    <p class="secsub lead-dup" data-i18n="wk.sub">يتولد من سجلات الموقع ليوم أو أسبوع أو شهر. راجعه، أضف تعليقك تحت كل جزء وقائمة ما تحتاجه، ثم صدّره Excel لترسله بالإيميل أو اطبعه.</p>
     <div class="manager-flux-settings-row"><label class="manager-flux-setting"><input id="manager-flux-toggle" type="checkbox"> إظهار ملخص معالجة الفلكس في صفحة المدير</label></div>
     <div id="weekly-body"></div>
   </section>
 </div>
 
-<script src="lab.js?v=20261202115558"></script>
-<script src="degreaser_core.js?v=20261202115558"></script>
-<script src="degreaser.js?v=20261202115558"></script>
-<script src="degreaser_mix.js?v=20261202115558"></script>
-<script src="zinc.js?v=20261202115558"></script>
-<script src="attention.js?v=20261202115558"></script>
-<script src="report_template.js?v=20261202115558"></script>
-<script src="report.js?v=20261202115558"></script>
-<script src="schedule.js?v=20261202115558"></script>
-<script src="coating.js?v=20261202115558"></script>
-<script src="forecast.js?v=20261202115558"></script>
-<script src="bathstrip.js?v=20261202115558"></script>
-<script src="readinghint.js?v=20261202115558"></script>
-<script src="kettle.js?v=20261202115558"></script>
-<script src="flux.js?v=20261202115558"></script>
-<script src="peroxide.js?v=20261202115558"></script>
-<script src="fluxsalt.js?v=20261202115558"></script>
-<script src="pickling.js?v=20261202115558"></script>
-<script src="zincbal.js?v=20261202115558"></script>
-<script src="mgrdash.js?v=20261202115558"></script>
-<script src="visits.js?v=20261202115558"></script>
-<script src="tasks.js?v=20261202115558"></script>
-<script src="actions.js?v=20261202115558"></script>
-<script src="weekly_export_options.js?v=20261202115558"></script>
-<script src="weekly.js?v=20261202115558"></script>
-<script src="xlsx_kit.js?v=20261202115558"></script>
-<script src="weekly_xlsx.js?v=20261202115558"></script>
-<script src="tankreport.js?v=20261202115558"></script>
+<script src="lab.js?v=20261203064850"></script>
+<script src="degreaser_core.js?v=20261203064850"></script>
+<script src="degreaser.js?v=20261203064850"></script>
+<script src="degreaser_mix.js?v=20261203064850"></script>
+<script src="zinc.js?v=20261203064850"></script>
+<script src="attention.js?v=20261203064850"></script>
+<script src="report_template.js?v=20261203064850"></script>
+<script src="report.js?v=20261203064850"></script>
+<script src="schedule.js?v=20261203064850"></script>
+<script src="coating.js?v=20261203064850"></script>
+<script src="forecast.js?v=20261203064850"></script>
+<script src="bathstrip.js?v=20261203064850"></script>
+<script src="readinghint.js?v=20261203064850"></script>
+<script src="kettle.js?v=20261203064850"></script>
+<script src="flux.js?v=20261203064850"></script>
+<script src="peroxide.js?v=20261203064850"></script>
+<script src="fluxsalt.js?v=20261203064850"></script>
+<script src="pickling.js?v=20261203064850"></script>
+<script src="zincbal.js?v=20261203064850"></script>
+<script src="mgrdash.js?v=20261203064850"></script>
+<script src="visits.js?v=20261203064850"></script>
+<script src="tasks.js?v=20261203064850"></script>
+<script src="actions.js?v=20261203064850"></script>
+<script src="weekly_export_options.js?v=20261203064850"></script>
+<script src="weekly.js?v=20261203064850"></script>
+<script src="xlsx_kit.js?v=20261203064850"></script>
+<script src="weekly_xlsx.js?v=20261203064850"></script>
+<script src="tankreport.js?v=20261203064850"></script>
 
-<script src="manager_flux.js?v=20261202115558"></script>
-<script src="experience.js?v=20261202115558"></script>
+<script src="manager_flux.js?v=20261203064850"></script>
+<script src="experience.js?v=20261203064850"></script>
 </body>
 </html>

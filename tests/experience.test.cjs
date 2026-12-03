@@ -55,8 +55,33 @@ test('workspace structure remains addressable and stylesheet order avoids an uns
 });
 
 test('new presentation styles are structurally balanced', () => {
-  for (const file of ['experience.css', 'workspace-design.css']) {
+  for (const file of ['experience.css', 'workspace-design.css', 'kgc-ui.css']) {
     const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.equal((css.match(/\{/g) || []).length, (css.match(/\}/g) || []).length, `${file} braces`);
   }
+});
+
+test('merged menu: every page is reachable from exactly one menu entry, with tab labels in both languages', () => {
+  const html = read('index.html');
+  const i18n = loadI18n();
+  const entries = [...html.matchAll(/<button type="button"(?: class="active")? data-page="(page-[a-z]+)"(?: data-group="([a-z -]+)")?/g)]
+    .map(m => (m[2] ? m[2].split(' ') : [m[1]]));
+  const reachable = entries.flat();
+  const pages = [...html.matchAll(/<div id="(page-[a-z]+)" class="app-page/g)].map(m => m[1]);
+  assert.equal(entries.length, 10, 'ten menu entries');
+  assert.deepEqual([...reachable].sort(), [...pages].sort(), 'each page sits under one menu entry');
+  assert.equal(new Set(reachable).size, reachable.length, 'no page listed twice');
+  // the group's own page opens first, so it must be the first tab
+  for (const group of entries) assert.equal(html.includes(`data-page="${group[0]}"`), true);
+  const labels = ['nav.picklingGroup', 'nav.qualityGroup', 'nav.zincGroup', 'nav.tab.tasks', 'nav.tabsLabel', 'nav.ironcap',
+    'nav.actions', 'nav.pickling', 'nav.acid', 'nav.coating', 'nav.standards', 'nav.zinc', 'nav.zincbal',
+    'experience.desc.ironcap', 'sync.online', 'sync.offline', 'sync.connecting', 'sync.onlineTip', 'sync.offlineTip'];
+  for (const lang of ['ar', 'en']) for (const key of labels) assert.notEqual(i18n.tIn(lang, key), key, `${key} missing in ${lang}`);
+});
+
+test('the final design layer is the last stylesheet in <head>', () => {
+  const head = read('index.html').split('</head>')[0];
+  const sheets = [...head.matchAll(/<link rel="stylesheet" href="([\w.-]+\.css)/g)].map(m => m[1]);
+  assert.equal(sheets[sheets.length - 1], 'kgc-ui.css');
+  assert.ok(head.lastIndexOf('kgc-ui.css') > head.lastIndexOf('</style>'), 'after the inline head styles');
 });

@@ -7,7 +7,13 @@
     'page-actions': 'actions', 'page-acid': 'acid', 'page-pickling': 'pickling',
     'page-flux': 'flux', 'page-lab': 'lab', 'page-kettle': 'kettle',
     'page-coating': 'coating', 'page-standards': 'standards', 'page-zinc': 'zinc',
-    'page-zincbal': 'zincbal', 'page-weekly': 'weekly'
+    'page-zincbal': 'zincbal', 'page-weekly': 'weekly', 'page-ironcap': 'ironcap'
+  };
+  // Pages whose first section only repeated the page title: that heading is
+  // hidden and its more specific instruction becomes the page description.
+  const leadText = {
+    'page-tasks': 'tk.sub', 'page-actions': 'ac.sub', 'page-acid': 'acid.sub',
+    'page-zincbal': 'zb.sub', 'page-weekly': 'wk.sub', 'page-standards': 'std.sub', 'page-zinc': 'zn.sub'
   };
   const editor = root.classList.contains('mode-edit');
   function update() {
@@ -19,7 +25,10 @@
     if (editor && heading && title) heading.textContent = title.textContent;
     document.getElementById('experience-page-group').textContent = editor && group ? group.textContent : t('experience.overview');
     document.getElementById('experience-role').textContent = t(editor ? 'experience.engineer' : 'experience.viewer');
-    document.getElementById('experience-description').textContent = t('experience.desc.' + (editor ? descriptions[page] || 'tasks' : 'manager'));
+    const shown = typeof currentPage === 'string' ? currentPage : page;
+    document.getElementById('experience-description').textContent = editor
+      ? t(leadText[shown] || 'experience.desc.' + (descriptions[shown] || 'tasks'))
+      : t('experience.desc.manager');
     const date = document.getElementById('experience-date');
     const now = new Date();
     date.dateTime = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
@@ -73,6 +82,65 @@
     const input = group.querySelector('input[id], select[id], textarea[id]');
     if (label && input && !label.htmlFor) label.htmlFor = input.id;
   });
+  // Connection status from Firebase itself, not a fixed sentence: the dot is
+  // green while the database is reachable and amber when it is not.
+  (function () {
+    const bar = document.getElementById('syncbar');
+    const msg = document.getElementById('syncmsg');
+    if (!bar || !msg || typeof database === 'undefined') return;
+    let state = 'wait', seen = false;
+    function paint() {
+      const key = state === 'on' ? 'sync.online' : state === 'down' ? 'sync.offline' : 'sync.connecting';
+      bar.className = 'syncbar ' + state;
+      msg.setAttribute('data-i18n', key);
+      msg.textContent = t(key);
+      bar.title = state === 'on' ? t('sync.onlineTip') : state === 'down' ? t('sync.offlineTip') : '';
+    }
+    try {
+      database.ref('.info/connected').on('value', function (snap) {
+        // the first "false" arrives before the socket opens; only a later drop counts
+        if (snap.val() === true) { seen = true; state = 'on'; }
+        else if (seen) state = 'down';
+        paint();
+      });
+    } catch (e) { /* status stays "connecting" */ }
+    // still not connected after a while: say so instead of waiting forever
+    setTimeout(function () { if (!seen) { seen = true; state = 'down'; paint(); } }, 8000);
+    if (window.I18N) I18N.onChange(paint);
+    paint();
+  })();
+  // The iron capacity calculator is a separate page shown in a frame. It is
+  // served from the same site, so it can take the site's colours and font
+  // and grow to its own height instead of scrolling inside a fixed box.
+  (function () {
+    const frame = document.getElementById('ironcap-frame');
+    if (!frame) return;
+    const TOKENS = ['--surface', '--recess', '--ground', '--ink', '--ink-2', '--ink-3', '--line', '--line-strong',
+      '--brand', '--brand-soft', '--brand-line', '--button-bg', '--button-ink', '--accent', '--accent-soft',
+      '--warn', '--warn-soft', '--warn-line', '--crit', '--crit-soft', '--sans', '--mono'];
+    let doc = null;
+    function theme() {
+      if (!doc) return;
+      const css = getComputedStyle(root), el = doc.documentElement;
+      TOKENS.forEach(function (k) { el.style.setProperty(k, css.getPropertyValue(k).trim()); });
+      el.style.colorScheme = isDark() ? 'dark' : 'light';
+    }
+    function fit() {
+      if (!doc || !doc.body) return;
+      // the body's own height, not the frame viewport, so the frame can shrink too
+      frame.style.height = Math.ceil(doc.body.getBoundingClientRect().height) + 'px';
+    }
+    frame.addEventListener('load', function () {
+      try { doc = frame.contentDocument; } catch (e) { doc = null; }
+      if (!doc) return;
+      doc.documentElement.classList.add('embed');
+      theme(); fit();
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(doc.body);
+    });
+    new MutationObserver(theme).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', theme);
+    document.addEventListener('kgc:pagechange', function () { requestAnimationFrame(fit); });
+  })();
   if (window.I18N) I18N.onChange(update);
   document.addEventListener('DOMContentLoaded', update);
   update();
