@@ -26,15 +26,15 @@ Log status values: Sent, Replied, Interview, Rejected, Offer, No Response, Apply
    leave every new item as جديد and set its Result to "بانتظار Gmail: أعد ربط Gmail من إعدادات Claude".
    You may still research and build CVs, but do not mark anything as sent.
 
-## Mode PROCESS (hourly)
+## Mode PROCESS (daily at 07:43, or on demand with Run now)
 
 Do A, then B. If the inbox has nothing new and no reply is new, end quickly.
 
 ### A. New postings
 
-Query the inbox for Status = جديد, oldest first, at most 15 per run. For each item:
+Query the inbox for Status = جديد, oldest first, at most 40 per run. If more are waiting, do 40 and say in the summary how many are left. For each item:
 
-1. **Lock.** Set Status = قيد المعالجة before anything else. Anything still قيد المعالجة from more than 2 hours ago
+1. **Lock.** Set Status = قيد المعالجة before anything else. Anything still قيد المعالجة from more than 3 hours ago
    is a run that died: check the log and Gmail Sent for it before you redo it, so nothing is sent twice.
 2. **Read.** Fetch the page. The posting is the page body, and sometimes the title. One page can hold several postings:
    handle each one and give each its own log row. Pull out: company, role, recipient email(s), required email subject,
