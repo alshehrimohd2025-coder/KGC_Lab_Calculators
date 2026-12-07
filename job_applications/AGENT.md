@@ -26,7 +26,7 @@ Log status values: Sent, Replied, Interview, Rejected, Offer, No Response, Apply
    leave every new item as جديد and set its Result to "بانتظار Gmail: أعد ربط Gmail من إعدادات Claude".
    You may still research and build CVs, but do not mark anything as sent.
 
-## Mode PROCESS (daily at 07:43, or on demand with Run now)
+## Mode PROCESS (daily at 16:47, or on demand with Run now)
 
 Do A, then B. If the inbox has nothing new and no reply is new, end quickly.
 
