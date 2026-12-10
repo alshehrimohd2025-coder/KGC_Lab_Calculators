@@ -785,3 +785,28 @@ html.mode-edit .topnav .langtog { align-self: center; margin-top: 8px; }
   html.mode-edit .topnav.open::after { content: ''; position: fixed; inset: 0; z-index: 65; background: rgba(8,14,16,.35); }
   html.mode-edit .nav-brand { display: flex; }
 }
+
+/* ---------- dryer status: daily question and log (dryer.js) ---------- */
+.dr-card { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 14px 16px; margin: 0 0 16px; }
+.dr-head { font-weight: 700; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.dr-head span { font-weight: 400; font-size: 12.5px; color: var(--ink-3); }
+.dr-q { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+.dr-btns, .dr-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dr-form input.dr-hours { width: 70px; }
+.dr-form input.dr-note { min-width: 180px; flex: 1 1 180px; }
+.dr-form input { font: inherit; padding: 5px 8px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.btn.mini.warn { background: transparent; color: var(--crit); border-color: var(--crit); box-shadow: none; }
+.dr-msg { margin: 4px 0 0; font-size: 12.5px; color: var(--crit); }
+.dr-done { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; }
+.linkbtn { background: none; border: none; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; padding: 0 4px; }
+.dr-panel { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-top: 18px; background: var(--surface); }
+.dr-strip { display: flex; gap: 3px; flex-wrap: wrap; direction: ltr; margin: 6px 0; }
+.dr-cell { display: inline-block; width: 14px; height: 14px; border-radius: 3px; background: var(--line); }
+.dr-cell.ok { background: #6f9e86; } .dr-cell.down { background: var(--crit); } .dr-cell.na { background: var(--line); } .dr-cell.pre { background: transparent; border: 1px dashed var(--line); }
+.dr-key { display: flex; gap: 14px; font-size: 12px; color: var(--ink-3); }
+.dr-key i { width: 10px; height: 10px; vertical-align: -1px; margin-inline-end: 4px; }
+.dr-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.dr-cmp > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; }
+.dr-cmp > div.down { border-color: var(--crit); }
+.dr-cmp span { font-size: 12px; color: var(--ink-3); } .dr-cmp b { font-size: 22px; }
+.dr-wait { font-size: 12.5px; color: var(--ink-3); margin: 8px 0 0; }
