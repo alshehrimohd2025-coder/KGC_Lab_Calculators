@@ -1,6 +1,6 @@
 {
   "rules": {
-    ".read": "auth != null",
+    ".read": true,
     ".write": "auth != null && auth.token.email === 'alshehri.mohd.2025@gmail.com'",
     "visits": {
       ".read": "auth != null && auth.token.email === 'alshehri.mohd.2025@gmail.com'",
