@@ -20,7 +20,7 @@
   'use strict';
   if (typeof database === 'undefined') return;
 
-  const START = '2026-12-10';        // the first day the question was asked
+  const START = '2027-01-01';        // recording starts with the new year; nothing is asked before it
   const LOOKBACK = 3;                // today plus the two days before it
   const MIN_DAYS = 3;                // per group, before a comparison is shown
 
@@ -155,7 +155,7 @@
       (ready
         ? '<div class="dr-cmp"><div><span>' + esc(T('dr.cOk', { n: g.ok.n })) + '</span><b>' + kgt(g.ok) + '</b> kg/t</div>' +
           '<div class="down"><span>' + esc(T('dr.cDown', { n: g.down.n })) + '</span><b>' + kgt(g.down) + '</b> kg/t</div></div>'
-        : '<p class="dr-wait">' + esc(T('dr.wait', { a: g.ok.n, b: g.down.n, m: MIN_DAYS })) + '</p>') +
+        : '<p class="dr-wait">' + esc(ymd(new Date()) < START ? T('dr.starts', { d: START }) : T('dr.wait', { a: g.ok.n, b: g.down.n, m: MIN_DAYS })) + '</p>') +
       '</div>';
   }
 
