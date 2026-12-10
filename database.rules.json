@@ -9,6 +9,24 @@
           ".write": "!data.exists() && newData.hasChildren(['ts','dev']) && newData.child('ts').isNumber()"
         }
       }
+    },
+    "shift_jigs": {
+      ".read": true,
+      "$day": {
+        "$id": {
+          ".write": "(!data.exists() && newData.child('tok').isString() && newData.child('ts').val() > now - 600000 && newData.child('ts').val() < now + 600000) || (data.exists() && newData.exists() && data.child('tok').val() === newData.child('tok').val() && now - data.child('ts').val() < 900000)",
+          ".validate": "newData.hasChildren(['ts','date','shift','kg','tok']) && newData.child('date').val() === $day && (newData.child('shift').val() === 'D' || newData.child('shift').val() === 'N') && newData.child('kg').isNumber() && newData.child('kg').val() > 0 && newData.child('kg').val() < 20000"
+        }
+      }
+    },
+    "shift_close": {
+      ".read": true,
+      "$day": {
+        "$shift": {
+          ".write": "(!data.exists() && newData.child('tok').isString()) || (data.exists() && newData.exists() && data.child('tok').val() === newData.child('tok').val() && now - data.child('ts').val() < 7200000)",
+          ".validate": "newData.hasChildren(['ts','dryer','tok']) && ($shift === 'D' || $shift === 'N')"
+        }
+      }
     }
   }
 }

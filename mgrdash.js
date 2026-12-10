@@ -128,7 +128,7 @@
      stored at mgr_settings/show and applies on the manager's screen at once.
      The engineer still sees hidden blocks, dimmed and labelled, so the page
      can be checked without switching views. */
-  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'diagAcid'];
+  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'jigs', 'diagAcid'];
   /* the acid tanks' automatic messages start hidden from the manager and
      appear only once switched on; every other block starts visible */
   const OFF_BY_DEFAULT = { diagAcid: true };
@@ -221,6 +221,7 @@
     mount.innerHTML = settingsHTML() +
       (cards ? '<div class="mg-grid">' + cards + '</div><p class="mg-foot">' + esc(t('mg.foot')) + '</p>' : '');
     if (openSet && mount.querySelector('.mg-set')) mount.querySelector('.mg-set').open = true;
+    if (window.KGCJigs) { try { window.KGCJigs.render(); } catch (e) {} }   // its manager block follows the same switches
     mount.querySelectorAll('[data-mg-show]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         if (!canSave()) return;
@@ -241,5 +242,5 @@
   database.ref('tanks_data').on('value', () => setTimeout(render, 0));
   database.ref('renewals').on('value', () => setTimeout(render, 0));
   if (window.I18N && I18N.onChange) I18N.onChange(render);
-  window.KGCMgr = { render: render, diagShown: diagShown };
+  window.KGCMgr = { render: render, diagShown: diagShown, isOn: isOn };
 })();
