@@ -34,11 +34,23 @@
   const canSave = () => editor() && typeof IS_AUTHED !== 'undefined' && IS_AUTHED;
   const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
-  function isReactive(j) {
-    if (j.reactive) return true;
-    const m = mean((j.r || []).map(Number).filter(v => v > 0));
-    return m != null && m >= REACT_UM && num(j.spec) < 80;
+  /** A jig as rows of the paper sheet. Records saved before rows existed
+      (before 14 Dec 2026) carried one weight and one set of readings. */
+  function rowsOf(j) {
+    if (j.rows) return j.rows.map(r => Object.assign({}, r, { items: r.items || [], r: r.r || [] }));
+    const L = j.lines || [];
+    return [{ items: L, cust: (L[0] || {}).cust || '', kg: j.kg, spec: j.spec, r: j.r || [], reactive: !!j.reactive, repass: !!j.repass }];
   }
+
+  /** One row (or an old whole-jig record). */
+  function isReactive(r) {
+    if (r.reactive) return true;
+    const m = mean((r.r || []).map(Number).filter(v => v > 0));
+    return m != null && m >= REACT_UM && num(r.spec) < 80;
+  }
+  /** kg of a jig on reactive steel / on re-pass, row by row. */
+  const reactKg = j => rowsOf(j).filter(isReactive).reduce((a, r) => a + num(r.kg), 0);
+  const repassKg = j => rowsOf(j).filter(r => r.repass).reduce((a, r) => a + num(r.kg), 0);
 
   /** Everything recorded on one date, split by shift. */
   function dayRecords(date) {
@@ -55,8 +67,8 @@
       Object.values(jigs[date] || {}).forEach(function (j) {
         if (!j || j.void) return;
         r.n++; r.kg += num(j.kg);
-        if (isReactive(j)) r.reactKg += num(j.kg);
-        if (j.repass) r.repassKg += num(j.kg);
+        r.reactKg += reactKg(j);
+        r.repassKg += repassKg(j);
       });
       const d = days[date];
       if (d) r.prodKg += num(d.dayTon) + num(d.nightTon);
@@ -74,8 +86,14 @@
 
   /* ---------------- engineer: the zinc page ---------------- */
 
-  function lineText(l) {
-    return [l.prod, l.size, l.len, l.gauge ? l.gauge + 'mm' : '', l.cust, l.qty ? '× ' + l.qty : ''].filter(Boolean).join(' · ');
+  function itemText(l) {
+    return [l.prod, l.size, l.len, l.gauge ? l.gauge + 'mm' : '', l.qty ? '× ' + l.qty : ''].filter(Boolean).join(' ');
+  }
+  /** "6.7 → 13.1 cm" before zinc was added, and the same after, if it was. */
+  function kettleText(k) {
+    if (!k) return '';
+    const pair = (a, b) => (a != null ? fmt(a, 1) : '?') + ' → ' + (b != null ? fmt(b, 1) : '?');
+    return pair(k.b1, k.b2) + (k.a1 != null || k.a2 != null ? ' | ' + pair(k.a1, k.a2) : '') + ' cm';
   }
 
   function shiftHTML(date, s, list) {
@@ -84,7 +102,7 @@
     const d = days[date];
     const rep = d ? num(s === 'D' ? d.dayTon : d.nightTon) : 0;
     const diff = rep ? kg - rep : null;
-    const react = live.filter(isReactive).reduce((a, j) => a + num(j.kg), 0);
+    const react = live.reduce((a, j) => a + reactKg(j), 0);
     const c = (closes[date] || {})[s];
     const head = '<div class="js-sh-head"><b>' + esc(T(s === 'D' ? 'js.day' : 'js.night')) + '</b>' +
       (live[0] ? ' · ' + esc(live[0].sup || '') : '') +
@@ -93,13 +111,21 @@
       '</span></div>' +
       '<div class="js-sh-meta">' +
         (kg ? esc(T('js.react', { p: fmt(react / kg * 100, 1) })) : '') +
-        (c ? ' · ' + esc(T('js.ash', { kg: fmt(num(c.ash)) })) + ' · ' + esc(c.dryer === 'down' ? T('js.dryDown', { h: c.dryerHrs || '?' }) : T('js.dryOk')) : ' · ' + esc(T('js.notClosed'))) +
+        (c ? ' · ' + esc(T('js.ash', { kg: fmt(num(c.ash)) })) + ' · ' + esc(c.dryer === 'down' ? T('js.dryDown', { h: c.dryerHrs || '?' }) : T('js.dryOk')) +
+             (c.kettle ? ' · ' + esc(T('js.kettle')) + ' <bdi>' + esc(kettleText(c.kettle)) + '</bdi>' : '') : ' · ' + esc(T('js.notClosed'))) +
       '</div>';
-    const rows = list.map((j, i) =>
-      '<tr class="' + (j.void ? 'js-void' : '') + '"><td>' + (i + 1) + '</td><td>' + (j.lines || []).map(l => esc(lineText(l))).join('<br>') + '</td>' +
-      '<td class="n"><bdi>' + fmt(num(j.kg)) + '</bdi></td><td class="n"><bdi>' + esc((j.r || []).join(' / ')) + '</bdi></td>' +
-      '<td>' + (isReactive(j) ? '<span class="js-tag r">Reactive</span>' : '') + (j.repass ? '<span class="js-tag p">Re-pass</span>' : '') + (j.void ? esc(T('js.voided')) : '') + '</td>' +
-      '<td>' + (canSave() && !j.void ? '<button type="button" class="linkbtn" data-js-void="' + date + '/' + j.id + '">' + esc(T('js.del')) + '</button>' : '') + '</td></tr>').join('');
+    // one table row per row of the paper sheet; the jig number and delete button span them
+    const rows = list.map((j, i) => {
+      const R = rowsOf(j), n = R.length;
+      return R.map((r, k) =>
+        '<tr class="' + (j.void ? 'js-void' : '') + (k ? ' js-cont' : '') + '">' +
+        (k ? '' : '<td rowspan="' + n + '">' + (i + 1) + (j.dip ? '<br><small>' + esc(fmt(num(j.dip))) + ' min</small>' : '') + '</td>') +
+        '<td>' + r.items.map(l => esc(itemText(l))).join(' + ') + (r.cust ? ' · <b>' + esc(r.cust) + '</b>' : '') + '</td>' +
+        '<td class="n"><bdi>' + (num(r.kg) ? fmt(num(r.kg)) : '—') + '</bdi></td><td class="n"><bdi>' + esc(r.r.join(' / ')) + '</bdi></td>' +
+        '<td>' + (isReactive(r) ? '<span class="js-tag r">Reactive</span>' : '') + (r.repass ? '<span class="js-tag p">Re-pass</span>' : '') + (j.void && !k ? esc(T('js.voided')) : '') + '</td>' +
+        (k ? '' : '<td rowspan="' + n + '">' + (canSave() && !j.void ? '<button type="button" class="linkbtn" data-js-void="' + date + '/' + j.id + '">' + esc(T('js.del')) + '</button>' : '') + '</td>') +
+        '</tr>').join('');
+    }).join('');
     return '<div class="js-sh">' + head + (list.length
       ? '<div class="js-tbl"><table><thead><tr><th>#</th><th>' + esc(T('js.items')) + '</th><th class="n">kg</th><th class="n">µm</th><th></th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>'
       : '<p class="js-none">' + esc(T('js.noneShift')) + '</p>') + '</div>';
@@ -181,5 +207,5 @@
   let lastAuth = null;
   setInterval(function () { const a = canSave(); if (a !== lastAuth) { lastAuth = a; renderPanel(); } }, 1500);
 
-  window.KGCJigs = { render: renderAll, month: month, isReactive: isReactive };
+  window.KGCJigs = { render: renderAll, month: month, isReactive: isReactive, rowsOf: rowsOf };
 })();

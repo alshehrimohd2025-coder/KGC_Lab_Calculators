@@ -833,3 +833,5 @@ html.mode-edit .topnav .langtog { align-self: center; margin-top: 8px; }
 .js-none { font-size: 12.5px; color: var(--ink-3); margin: 4px 0; }
 .js-month { font-size: 13px; border-top: 1px solid var(--line); padding-top: 10px; margin-top: 6px; }
 #mgr-jigs:empty { display: none; }
+.js-tbl tr.js-cont td { border-top: 1px dashed var(--line); }
+.js-tbl tr:has(+ tr.js-cont) td { border-bottom-color: transparent; }

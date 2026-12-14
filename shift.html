@@ -11,9 +11,14 @@
   ever sees the shift they are working, never history or lab data.
 
   Writes (no sign-in; see database.rules.json):
-    shift_jigs/<date>/<push>   one jig: { ts, date, shift, sup, lines[], kg,
-                               spec, r[], reactive, repass, tok, void? }
-    shift_close/<date>/<D|N>   end of shift: { ts, sup, ash, dryer, dryerHrs, tok }
+    shift_jigs/<date>/<push>   one jig: { ts, date, shift, sup, rows[], kg, dip,
+                               tok, void? } — a jig is one or more rows of the
+                               paper sheet; each row is { items[{prod,size,len,
+                               gauge,qty}], cust, kg, spec, r[], reactive, repass }
+                               and kg is the jig total. (Records saved before
+                               14 Dec 2026 have lines[] + one kg/r/spec instead.)
+    shift_close/<date>/<D|N>   end of shift: { ts, sup, ash, dryer, dryerHrs,
+                               kettle{b1,b2,a1,a2}, tok }
   The rules only allow adding new records, plus changes from the same phone
   (tok kept in this browser) for 15 minutes, so a typo can be fixed but
   nothing older can be altered. The lab engineer can change anything.
@@ -78,6 +83,19 @@
   .msg.ok { display:block; background:var(--accent-soft); color:var(--accent); }
   .hint { font-size:13px; color:var(--ink3); margin:6px 0 0; }
   .trial { background:var(--react-soft); color:var(--react); font-size:13px; padding:8px 12px; border-radius:10px; margin-bottom:12px; }
+  .rowc { border:1.5px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; background:#fff; }
+  .rowc > .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; color:var(--accent); margin-bottom:4px; }
+  .rowc > .hd button, .item .hd button { background:none; border:0; color:var(--warn); font:inherit; font-size:14px; }
+  .chip.ch { color:var(--ink3); border-style:dashed; }
+  .chips.fold { gap:6px; }
+  .chips.fold .chip { padding:6px 10px; min-height:40px; font-size:14.5px; }
+  .btn.add { background:var(--accent-soft); color:var(--accent); border:1.5px dashed var(--accent); font-size:15px; min-height:48px; margin-top:10px; }
+  .kt { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .kt label { font-size:12.5px; color:var(--ink2); }
+  .kt input { margin-top:3px; }
+  .jig .rw { padding:2px 0; }
+  .jig .rw + .rw { border-top:1px dashed var(--line); margin-top:4px; padding-top:6px; }
+  .jig .rw .kg2 { font-size:13px; font-weight:700; color:var(--ink2); }
   [hidden] { display:none !important; }
   html[dir=rtl] body { font-family:system-ui,"Geeza Pro","SF Arabic",sans-serif; }
   .ltr { direction:ltr; unicode-bidi:isolate; }
@@ -110,27 +128,26 @@
       <div id="list"></div>
       <div class="total"><span><span data-t="jigs">Jigs</span>: <b id="tot-n" class="ltr">0</b></span><span><span data-t="totalKg">Total</span>: <b id="tot-kg" class="ltr">0</b> kg</span></div>
     </section>
+    <section class="card">
+      <h2 data-t="kettle">Kettle level (cm)</h2>
+      <div class="lbl" data-t="kBefore">Before adding zinc</div>
+      <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="b1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="b2" inputmode="decimal"></label></div>
+      <div class="lbl" data-t="kAfter">After adding zinc (only if zinc was added)</div>
+      <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="a1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="a2" inputmode="decimal"></label></div>
+      <p class="hint" data-t="kHint">Kept on this phone and sent with "End of shift".</p>
+    </section>
     <button type="button" class="btn ghost" id="change-shift" data-t="changeShift">Change shift / name</button>
     <button type="button" class="btn sec" id="close-open" data-t="closeShift">End of shift: ash and dryer</button>
   </section>
 
-  <!-- 3. one jig -->
+  <!-- 3. one jig: one or more rows of the paper sheet -->
   <section class="card" id="form" hidden>
     <h2 id="form-title" data-t="newJig">New jig</h2>
-    <div id="items"></div>
-    <button type="button" class="btn ghost" id="add-item" data-t="addItem">+ Add another item to this jig</button>
+    <div id="rows"></div>
+    <button type="button" class="btn add" id="add-row" data-t="addRow">+ Add a row to this jig (another customer or weight)</button>
 
-    <div class="lbl" data-t="weight">Weight of the jig (kg)</div>
-    <input class="f ltr" id="kg" inputmode="numeric" pattern="[0-9]*">
-
-    <div class="lbl" data-t="spec">Required coating</div>
-    <div class="chips" id="spec"></div>
-
-    <div class="lbl" data-t="readings">Thickness readings (µm)</div>
-    <div class="rd"><input class="f ltr" inputmode="numeric"><input class="f ltr" inputmode="numeric"><input class="f ltr" inputmode="numeric"><input class="f ltr" inputmode="numeric"><input class="f ltr" inputmode="numeric"></div>
-
-    <div class="lbl" data-t="flags">Mark if it applies</div>
-    <div class="tog"><button type="button" class="chip r" id="f-react">Reactive</button><button type="button" class="chip p" id="f-repass">Re-pass</button></div>
+    <div class="lbl" data-t="dip">Total time taken (min) — if measured</div>
+    <input class="f ltr" id="dip" inputmode="decimal">
 
     <div class="msg" id="form-msg"></div>
     <div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="cancel" data-t="cancel">Cancel</button><button type="button" class="btn" id="save" data-t="save">Save jig</button></div>
@@ -171,7 +188,9 @@ const EDIT_MS = 15 * 60 * 1000;
 
 /* Choices come from 2,203 jig lines transcribed from the paper sheets
    (Aug–Sep 2026), most frequent first; "Other" always allows typing. */
-const PRODUCTS = ['Tray', 'Cover', 'Trunking', 'Ladder', 'PFO', 'Channel', 'Tube', 'Angle', 'Fish plate', 'Cantilever', 'Bracket', 'Plate'];
+const PRODUCTS = ['Tray', 'Cover', 'Trunking', 'Ladder', 'PFO', 'Channel', 'Tube', 'Angle', 'Frame', 'Fitting', 'Basket', 'Fish plate', 'Cantilever', 'Bracket', 'Plate', 'Stand'];
+/* products sold by piece, not by length and sheet gauge */
+const NO_LEN = ['Tube', 'Frame', 'Fitting', 'Basket', 'Fish plate', 'Bracket', 'Plate', 'Stand'];
 const SIZES = {
   'Tray': ['100x50', '150x50', '200x50', '300x50', '100x100', '150x100', '200x100', '300x100', '400x100', '500x100', '600x100', '600x50'],
   'Cover': ['100', '150', '200', '300', '400', '450', '500', '600'],
@@ -201,7 +220,13 @@ const TX = {
         badRd: 'Check the reading {v} µm.', noRd: 'No readings were written. Save without readings?', saved: 'Saved ✓',
         saveErr: 'Not saved — check the internet and try again.', denied: 'Not allowed — tell the lab engineer.', queued: 'No internet — kept on this phone; it will be sent when the internet is back. Keep this page open.', closed: 'End of shift saved ✓', editHint: 'can be edited for 15 minutes',
         voidQ: 'Delete this jig?', dateFor: 'Sheet date: {d}', nightNote: 'night shift that started {d}', trialNote: 'Trial week — these entries are for practice and are not counted.',
-        needDryer: 'Answer the dryer question.', hdr: '{d} · {s} · {n}', voided: 'deleted' },
+        needDryer: 'Answer the dryer question.', hdr: '{d} · {s} · {n}', voided: 'deleted',
+        row: 'Row', addRow: '+ Add a row to this jig (another customer or weight)', addSize: '+ Another size in this row (same weight)',
+        size2: 'Size', rowKg: 'Weight of this row (kg)', rowKgHint: 'Leave empty if it was weighed together with the row above.',
+        dip: 'Total time taken (min) — if measured', change: 'Change', tapChange: 'Tap any of them to change it.', needCust: 'Choose the customer for every row.',
+        kettle: 'Kettle level (cm)', kBefore: 'Before adding zinc', kAfter: 'After adding zinc (only if zinc was added)',
+        opening: 'Opening level', closing: 'Closing level', kHint: 'Kept on this phone and sent with "End of shift".',
+        noKettle: 'The kettle levels are not written. Save anyway?', kettleLine: 'Kettle {v}', rowsN: '{n} rows' },
   ar: { title: 'ورقة الجيقات', setupTitle: 'بداية المناوبة', shift: 'المناوبة', day: 'نهار', night: 'ليل', supName: 'اسم المشرف',
         startBtn: 'ابدأ', thisShift: 'هذه المناوبة', jigs: 'الجيقات', totalKg: 'المجموع', changeShift: 'تغيير المناوبة / الاسم',
         closeShift: 'نهاية المناوبة: الرماد والمجفف', newJig: 'جيق جديد', editJig: 'تعديل جيق', addItem: '+ أضف صنفاً آخر لنفس الجيق',
@@ -215,7 +240,13 @@ const TX = {
         badRd: 'تأكد من القراءة {v} µm.', noRd: 'لم تُكتب قراءات. حفظ بدون قراءات؟', saved: 'تم الحفظ ✓',
         saveErr: 'لم يُحفظ — تأكد من الإنترنت وحاول مرة أخرى.', denied: 'غير مسموح — أبلغ مهندس المختبر.', queued: 'لا يوجد إنترنت — حُفظ في الجوال وسيُرسل عند عودة الإنترنت. أبقِ الصفحة مفتوحة.', closed: 'تم حفظ نهاية المناوبة ✓', editHint: 'يمكن تعديله خلال 15 دقيقة',
         voidQ: 'حذف هذا الجيق؟', dateFor: 'تاريخ الورقة: {d}', nightNote: 'مناوبة ليل بدأت {d}', trialNote: 'أسبوع تجربة — هذه الإدخالات للتدريب ولا تُحسب.',
-        needDryer: 'أجب عن سؤال المجفف.', hdr: '{d} · {s} · {n}', voided: 'محذوف' }
+        needDryer: 'أجب عن سؤال المجفف.', hdr: '{d} · {s} · {n}', voided: 'محذوف',
+        row: 'سطر', addRow: '+ أضف سطراً لنفس الجيق (عميل آخر أو وزن آخر)', addSize: '+ مقاس آخر في نفس السطر (نفس الوزن)',
+        size2: 'مقاس', rowKg: 'وزن هذا السطر (كجم)', rowKgHint: 'اتركه فارغاً إذا وُزن مع السطر الذي فوقه.',
+        dip: 'الوقت الكلي (دقيقة) — إن قيس', change: 'تغيير', tapChange: 'اضغط على أي واحد لتغييره.', needCust: 'اختر العميل لكل سطر.',
+        kettle: 'مستوى حوض الزنك (سم)', kBefore: 'قبل إضافة الزنك', kAfter: 'بعد إضافة الزنك (فقط إذا أُضيف زنك)',
+        opening: 'مستوى البداية', closing: 'مستوى النهاية', kHint: 'يُحفظ في الجوال ويُرسل مع «نهاية المناوبة».',
+        noKettle: 'لم تُكتب مستويات الحوض. حفظ على أي حال؟', kettleLine: 'الحوض {v}', rowsN: '{n} أسطر' }
 };
 
 let lang = localStorage.getItem('kgc-shift-lang') || 'en';
@@ -277,7 +308,7 @@ function openSheet() {
   if (ref) ref.off();
   ref = db.ref('shift_jigs/' + S.date);
   ref.on('value', s => { jigs = s.val() || {}; renderList(); }, () => {});
-  renderList();
+  renderList(); renderKettle();
 }
 
 function mine() {
@@ -285,8 +316,15 @@ function mine() {
     .filter(j => j.shift === S.shift).sort((a, b) => a.ts - b.ts);
 }
 function canEdit(j) { return j.tok === tok && Date.now() - j.ts < EDIT_MS; }
-function lineText(l) {
-  return [l.prod, l.size, l.len, l.gauge ? l.gauge + 'mm' : '', l.cust, l.qty ? '× ' + l.qty : ''].filter(Boolean).join(' · ');
+/** A jig as rows; records saved before rows existed had one weight for all their lines. */
+function rowsOf(j) {
+  if (j.rows) return j.rows.map(r => Object.assign({ items: [], r: [] }, r, { items: r.items || [], r: r.r || [] }));
+  const L = j.lines || [];
+  return [{ items: L.map(l => ({ prod: l.prod, size: l.size, len: l.len, gauge: l.gauge, qty: l.qty })), cust: (L[0] || {}).cust || '',
+            kg: j.kg, spec: j.spec, r: j.r || [], reactive: !!j.reactive, repass: !!j.repass }];
+}
+function itemText(l) {
+  return [l.prod, l.size, l.len, l.gauge ? l.gauge + 'mm' : '', l.qty ? '× ' + l.qty : ''].filter(Boolean).join(' ');
 }
 function renderList() {
   if (!S.shift || !$('list')) return;
@@ -296,28 +334,38 @@ function renderList() {
   const live = L.filter(j => !j.void);
   $('tot-n').textContent = live.length;
   $('tot-kg').textContent = live.reduce((a, j) => a + (+j.kg || 0), 0).toLocaleString('en-US');
-  $('list').innerHTML = L.length ? L.map((j, i) =>
-    '<div class="jig' + (j.void ? ' void' : '') + '"><span class="n">' + (i + 1) + '</span><div class="b">' +
-      (j.lines || []).map(l => '<div class="t">' + esc(lineText(l)) + '</div>').join('') +
-      '<div class="s ltr">' + esc((j.r || []).filter(Boolean).join(' / ')) + (j.r && j.r.length ? ' µm' : '') +
-        (j.reactive ? '<span class="tag r">Reactive</span>' : '') + (j.repass ? '<span class="tag p">Re-pass</span>' : '') +
-        (j.void ? ' — ' + esc(tr('voided')) : '') + '</div>' +
+  $('list').innerHTML = L.length ? L.map((j, i) => {
+    const R = rowsOf(j);
+    return '<div class="jig' + (j.void ? ' void' : '') + '"><span class="n">' + (i + 1) + '</span><div class="b">' +
+      R.map(r => '<div class="rw"><div class="t">' + esc(r.items.map(itemText).join(' + ')) + (r.cust ? ' · ' + esc(r.cust) : '') + '</div>' +
+        '<div class="s ltr">' + (R.length > 1 && r.kg ? '<span class="kg2">' + Number(r.kg).toLocaleString('en-US') + ' kg</span> · ' : '') +
+        esc(r.r.filter(Boolean).join(' / ')) + (r.r.length ? ' µm' : '') +
+        (r.reactive ? '<span class="tag r">Reactive</span>' : '') + (r.repass ? '<span class="tag p">Re-pass</span>' : '') + '</div></div>').join('') +
+      '<div class="s">' + (j.dip ? '<bdi>' + esc(j.dip) + ' min</bdi>' : '') + (j.void ? ' — ' + esc(tr('voided')) : '') + '</div>' +
       (!j.void && canEdit(j) ? '<button type="button" class="edit" data-edit="' + j.id + '">✎ ' + esc(tr('editHint')) + '</button>' : '') +
-    '</div><span class="kg ltr">' + Number(j.kg || 0).toLocaleString('en-US') + ' kg</span></div>').join('')
-    : '<p class="hint">' + esc(tr('empty')) + '</p>';
+    '</div><span class="kg ltr">' + Number(j.kg || 0).toLocaleString('en-US') + ' kg</span></div>';
+  }).join('') : '<p class="hint">' + esc(tr('empty')) + '</p>';
   $('list').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => startForm(jigs[b.dataset.edit], b.dataset.edit));
   $('repeat').disabled = !live.length;
 }
 
 /* ---------------- one jig ---------------- */
-function blankLine(prev) { return prev ? { prod: prev.prod, size: prev.size, len: prev.len, gauge: prev.gauge, cust: prev.cust, qty: '' } : { prod: '', size: '', len: '3000', gauge: '1.5', cust: '', qty: '' }; }
+function blankItem(prev) {
+  return prev ? { prod: prev.prod, size: prev.size, len: prev.len, gauge: prev.gauge, qty: '' } : { prod: '', size: '', len: '3000', gauge: '', qty: '' };
+}
+function blankRow(prev) {
+  return prev ? { items: [blankItem(prev.items[prev.items.length - 1])], cust: prev.cust, kg: '', spec: prev.spec || '65', r: [], reactive: false, repass: false }
+              : { items: [blankItem()], cust: '', kg: '', spec: '65', r: [], reactive: false, repass: false };
+}
 
 function startForm(j, id) {
   editingId = id || null;
-  form = j ? { lines: JSON.parse(JSON.stringify(j.lines || [blankLine()])), kg: id ? j.kg : '', spec: j.spec || '65',
-               r: id ? (j.r || []).slice() : [], reactive: id ? !!j.reactive : false, repass: id ? !!j.repass : false }
-           : { lines: [blankLine()], kg: '', spec: '65', r: [], reactive: false, repass: false };
-  if (j && !id) form.lines.forEach(l => { l.qty = l.qty || ''; });   // "repeat last" keeps the items, not the weight or readings
+  if (j) {
+    const R = JSON.parse(JSON.stringify(rowsOf(j)));
+    // "repeat last" keeps what was hung on the jig, not the weights, readings or marks
+    if (!id) R.forEach(r => { r.kg = ''; r.r = []; r.reactive = false; r.repass = false; r.items.forEach(l => { l.qty = ''; }); });
+    form = { rows: R, dip: id && j.dip ? String(j.dip) : '' };
+  } else form = { rows: [blankRow()], dip: '' };
   $('sheet').hidden = true; $('bar').hidden = true; $('form').hidden = false;
   $('form-title').textContent = tr(id ? 'editJig' : 'newJig');
   $('void').hidden = !id;
@@ -326,48 +374,89 @@ function startForm(j, id) {
   window.scrollTo(0, 0);
 }
 
-function chipRow(key, idx, values, cur, allowOther) {
+/* A row of choices. Once one is picked it folds to that choice and a "Change"
+   button, so a filled row takes a few lines on the phone instead of a screen. */
+function chipRow(key, path, obj, values, allowOther) {
+  const cur = obj[key] || '';
   const isOther = cur && values.indexOf(cur) === -1;
-  return '<div class="chips">' + values.map(v => '<button type="button" class="chip' + (v === cur ? ' on' : '') + '" data-k="' + key + '" data-i="' + idx + '" data-v="' + esc(v) + '">' + esc(v) + '</button>').join('') +
-    (allowOther ? '<button type="button" class="chip' + (isOther ? ' on' : '') + '" data-k="' + key + '" data-i="' + idx + '" data-other="1">' + esc(tr('other')) + '</button>' : '') + '</div>' +
-    (allowOther && (isOther || (form.lines[idx]['_o_' + key])) ? '<input class="f" style="margin-top:8px" data-ok="' + key + '" data-i="' + idx + '" placeholder="' + esc(tr('typeHere')) + '" value="' + esc(isOther ? cur : '') + '">' : '');
+  const open = !cur || obj['_x_' + key] || obj['_o_' + key];
+  const at = ' data-k="' + key + '" data-p="' + path + '"';
+  if (!open) return '<div class="chips"><button type="button" class="chip on"' + at + ' data-open="1">' + esc(cur) + '</button>' +
+    '<button type="button" class="chip ch"' + at + ' data-open="1">' + esc(tr('change')) + '</button></div>';
+  return '<div class="chips">' + values.map(v => '<button type="button" class="chip' + (v === cur ? ' on' : '') + '"' + at + ' data-v="' + esc(v) + '">' + esc(v) + '</button>').join('') +
+    (allowOther ? '<button type="button" class="chip' + (isOther || obj['_o_' + key] ? ' on' : '') + '"' + at + ' data-other="1">' + esc(tr('other')) + '</button>' : '') + '</div>' +
+    (allowOther && (isOther || obj['_o_' + key]) ? '<input class="f" style="margin-top:8px" data-ok="' + key + '" data-p="' + path + '" placeholder="' + esc(tr('typeHere')) + '" value="' + esc(isOther ? cur : '') + '">' : '');
+}
+/** "r" = row r, "r.i" = item i of row r */
+function at(path) { const p = path.split('.').map(Number); const r = form.rows[p[0]]; return p.length > 1 ? r.items[p[1]] : r; }
+
+/* Once product, size, length and gauge are all picked the item folds to one
+   line of chips; tapping any of them opens just that choice again. */
+const KEYS = pieces => pieces ? ['prod', 'size'] : ['prod', 'size', 'len', 'gauge'];
+function folded(l, pieces) { return KEYS(pieces).every(k => l[k] && !l['_x_' + k] && !l['_o_' + k]); }
+function foldedHTML(l, p, pieces) {
+  return '<div class="lbl">' + esc(tr('product')) + ' · ' + esc(tr('size')) + '</div><div class="chips fold">' +
+    KEYS(pieces).map(k => '<button type="button" class="chip on" data-k="' + k + '" data-p="' + p + '" data-open="1"><bdi>' + esc(l[k] + (k === 'gauge' ? ' mm' : '')) + '</bdi></button>').join('') +
+    '</div><p class="hint">' + esc(tr('tapChange')) + '</p>';
+}
+function itemHTML(l, ri, ii, n) {
+  const p = ri + '.' + ii, pieces = NO_LEN.indexOf(l.prod) !== -1;
+  return '<div class="item">' +
+    (n > 1 ? '<div class="hd"><span>' + esc(tr('size2')) + ' ' + (ii + 1) + '</span><button type="button" data-rmi="' + p + '">' + esc(tr('remove')) + '</button></div>' : '') +
+    (folded(l, pieces) ? foldedHTML(l, p, pieces) :
+    '<div class="lbl">' + esc(tr('product')) + '</div>' + chipRow('prod', p, l, PRODUCTS, true) +
+    (l.prod ? '<div class="lbl">' + esc(tr('size')) + '</div>' + chipRow('size', p, l, SIZES[l.prod] || [], true) : '') +
+    (l.prod && !pieces ? '<div class="lbl">' + esc(tr('length')) + '</div>' + chipRow('len', p, l, LENGTHS, true) : '') +
+    (l.prod && !pieces ? '<div class="lbl">' + esc(tr('gauge')) + '</div>' + chipRow('gauge', p, l, GAUGES, true) : '')) +
+    (l.prod ? '<div class="lbl">' + esc(tr('qty')) + '</div><div class="row"><input class="f ltr" inputmode="numeric" data-qty="' + p + '" value="' + esc(l.qty === 'Each' ? '' : l.qty) + '"><button type="button" class="chip' + (l.qty === 'Each' ? ' on' : '') + '" data-each="' + p + '" style="flex:0 0 auto">' + esc(tr('each')) + '</button></div>' : '') +
+  '</div>';
+}
+
+function rowHTML(r, ri) {
+  const n = form.rows.length;
+  return '<div class="rowc">' +
+    (n > 1 ? '<div class="hd"><span>' + esc(tr('row')) + ' ' + (ri + 1) + '</span><button type="button" data-rmr="' + ri + '">' + esc(tr('remove')) + '</button></div>' : '') +
+    r.items.map((l, ii) => itemHTML(l, ri, ii, r.items.length)).join('') +
+    '<button type="button" class="btn ghost" data-addi="' + ri + '">' + esc(tr('addSize')) + '</button>' +
+    '<div class="lbl">' + esc(tr('customer')) + '</div>' + chipRow('cust', String(ri), r, CUSTOMERS, true) +
+    '<div class="lbl">' + esc(tr(n > 1 ? 'rowKg' : 'weight')) + '</div><input class="f ltr" data-kg="' + ri + '" inputmode="decimal" value="' + esc(r.kg) + '">' +
+    (n > 1 && ri > 0 ? '<p class="hint">' + esc(tr('rowKgHint')) + '</p>' : '') +
+    '<div class="lbl">' + esc(tr('spec')) + '</div><div class="chips">' + SPECS.map(v => '<button type="button" class="chip' + (v === r.spec ? ' on' : '') + '" data-spec="' + ri + '" data-v="' + v + '">' + v + ' µm</button>').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('readings')) + '</div><div class="rd">' + [0, 1, 2, 3, 4].map(k => '<input class="f ltr" inputmode="numeric" data-rd="' + ri + '" data-n="' + k + '" value="' + esc(r.r[k] || '') + '">').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('flags')) + '</div><div class="tog"><button type="button" class="chip r' + (r.reactive ? ' on' : '') + '" data-flag="reactive" data-i="' + ri + '">Reactive</button>' +
+      '<button type="button" class="chip p' + (r.repass ? ' on' : '') + '" data-flag="repass" data-i="' + ri + '">Re-pass</button></div>' +
+  '</div>';
 }
 
 function renderForm() {
-  $('items').innerHTML = form.lines.map((l, i) =>
-    '<div class="item">' +
-      (form.lines.length > 1 ? '<div class="hd"><span>' + esc(tr('item')) + ' ' + (i + 1) + '</span><button type="button" data-rm="' + i + '">' + esc(tr('remove')) + '</button></div>' : '') +
-      '<div class="lbl">' + esc(tr('product')) + '</div>' + chipRow('prod', i, PRODUCTS, l.prod, true) +
-      (l.prod ? '<div class="lbl">' + esc(tr('size')) + '</div>' + chipRow('size', i, SIZES[l.prod] || [], l.size, true) : '') +
-      (l.prod ? '<div class="lbl">' + esc(tr('length')) + '</div>' + chipRow('len', i, LENGTHS, l.len, true) : '') +
-      (l.prod ? '<div class="lbl">' + esc(tr('gauge')) + '</div>' + chipRow('gauge', i, GAUGES, l.gauge, true) : '') +
-      (l.prod ? '<div class="lbl">' + esc(tr('customer')) + '</div>' + chipRow('cust', i, CUSTOMERS, l.cust, true) : '') +
-      (l.prod ? '<div class="lbl">' + esc(tr('qty')) + '</div><div class="row"><input class="f ltr" inputmode="numeric" data-qty="' + i + '" value="' + esc(l.qty === 'Each' ? '' : l.qty) + '"><button type="button" class="chip' + (l.qty === 'Each' ? ' on' : '') + '" data-each="' + i + '" style="flex:0 0 auto">' + esc(tr('each')) + '</button></div>' : '') +
-    '</div>').join('');
-  $('kg').value = form.kg;
-  $('spec').innerHTML = SPECS.map(v => '<button type="button" class="chip' + (v === form.spec ? ' on' : '') + '" data-spec="' + v + '">' + v + ' µm</button>').join('');
-  document.querySelectorAll('.rd input').forEach((inp, k) => { inp.value = form.r[k] || ''; });
-  $('f-react').classList.toggle('on', form.reactive);
-  $('f-repass').classList.toggle('on', form.repass);
+  const box = $('rows');
+  box.innerHTML = form.rows.map(rowHTML).join('');
+  $('dip').value = form.dip;
 
-  $('items').querySelectorAll('[data-k]').forEach(b => b.onclick = function () {
-    const l = form.lines[+b.dataset.i], k = b.dataset.k;
-    if (b.dataset.other) { l[k] = ''; l['_o_' + k] = true; }
-    else { l[k] = b.dataset.v; delete l['_o_' + k]; if (k === 'prod') l.size = ''; }
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = function () {
+    const o = at(b.dataset.p), k = b.dataset.k;
+    if (b.dataset.open) { o['_x_' + k] = true; }
+    else if (b.dataset.other) { o[k] = ''; o['_o_' + k] = true; delete o['_x_' + k]; }
+    else { o[k] = b.dataset.v; delete o['_o_' + k]; delete o['_x_' + k]; if (k === 'prod') { o.size = ''; delete o._x_size; } }
     renderForm();
-    if (b.dataset.other) { const inp = $('items').querySelector('[data-ok="' + k + '"][data-i="' + b.dataset.i + '"]'); if (inp) inp.focus(); }
+    if (b.dataset.other) { const inp = box.querySelector('[data-ok="' + k + '"][data-p="' + b.dataset.p + '"]'); if (inp) inp.focus(); }
   });
-  $('items').querySelectorAll('[data-ok]').forEach(inp => inp.oninput = () => { form.lines[+inp.dataset.i][inp.dataset.ok] = inp.value.trim(); });
-  $('items').querySelectorAll('[data-qty]').forEach(inp => inp.oninput = () => { form.lines[+inp.dataset.qty].qty = inp.value.trim(); });
-  $('items').querySelectorAll('[data-each]').forEach(b => b.onclick = () => { const l = form.lines[+b.dataset.each]; l.qty = l.qty === 'Each' ? '' : 'Each'; renderForm(); });
-  $('items').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { form.lines.splice(+b.dataset.rm, 1); renderForm(); });
-  $('spec').querySelectorAll('[data-spec]').forEach(b => b.onclick = () => { form.spec = b.dataset.spec; renderForm(); });
+  box.querySelectorAll('[data-ok]').forEach(inp => inp.oninput = () => { at(inp.dataset.p)[inp.dataset.ok] = inp.value.trim(); });
+  box.querySelectorAll('[data-qty]').forEach(inp => inp.oninput = () => { at(inp.dataset.qty).qty = inp.value.trim(); });
+  box.querySelectorAll('[data-each]').forEach(b => b.onclick = () => { const l = at(b.dataset.each); l.qty = l.qty === 'Each' ? '' : 'Each'; renderForm(); });
+  box.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { const p = b.dataset.rmi.split('.').map(Number); form.rows[p[0]].items.splice(p[1], 1); renderForm(); });
+  box.querySelectorAll('[data-rmr]').forEach(b => b.onclick = () => { form.rows.splice(+b.dataset.rmr, 1); renderForm(); });
+  box.querySelectorAll('[data-addi]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.addi]; r.items.push(blankItem(r.items[r.items.length - 1])); renderForm(); });
+  box.querySelectorAll('[data-kg]').forEach(inp => inp.oninput = () => { form.rows[+inp.dataset.kg].kg = inp.value.replace(/[^\d.]/g, ''); });
+  box.querySelectorAll('[data-rd]').forEach(inp => inp.oninput = () => { form.rows[+inp.dataset.rd].r[+inp.dataset.n] = inp.value.replace(/[^\d]/g, ''); });
+  box.querySelectorAll('[data-spec]').forEach(b => b.onclick = () => { form.rows[+b.dataset.spec].spec = b.dataset.v; renderForm(); });
+  box.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.i]; r[b.dataset.flag] = !r[b.dataset.flag]; renderForm(); });
 }
-$('kg').oninput = () => { form.kg = $('kg').value.replace(/[^\d.]/g, ''); };
-document.querySelectorAll('.rd input').forEach((inp, k) => inp.oninput = () => { form.r[k] = inp.value.replace(/[^\d]/g, ''); });
-$('f-react').onclick = () => { form.reactive = !form.reactive; renderForm(); };
-$('f-repass').onclick = () => { form.repass = !form.repass; renderForm(); };
-$('add-item').onclick = () => { form.lines.push(blankLine(form.lines[form.lines.length - 1])); renderForm(); };
+$('dip').oninput = () => { form.dip = $('dip').value.replace(/[^\d.]/g, ''); };
+$('add-row').onclick = () => {
+  form.rows.push(blankRow(form.rows[form.rows.length - 1])); renderForm();
+  const all = $('rows').querySelectorAll('.rowc'); all[all.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
 $('cancel').onclick = () => { form = null; openSheet(); };
 $('new').onclick = () => startForm(null);
 $('repeat').onclick = () => { const live = mine().filter(j => !j.void); if (live.length) startForm(live[live.length - 1]); };
@@ -375,17 +464,23 @@ $('repeat').onclick = () => { const live = mine().filter(j => !j.void); if (live
 function formError(msg) { const m = $('form-msg'); m.className = 'msg err'; m.textContent = msg; m.scrollIntoView({ block: 'center' }); }
 
 $('save').onclick = function () {
-  if (form.lines.some(l => !l.prod)) return formError(tr('needProduct'));
-  const kg = parseFloat(form.kg);
+  if (form.rows.some(r => !r.items.length || r.items.some(l => !l.prod))) return formError(tr('needProduct'));
+  if (form.rows.some(r => !r.cust)) return formError(tr('needCust'));
+  const rows = form.rows.map(r => {
+    const pieces = l => NO_LEN.indexOf(l.prod) !== -1;
+    return { items: r.items.map(l => ({ prod: l.prod, size: l.size || '', len: pieces(l) ? '' : (l.len || ''), gauge: pieces(l) ? '' : (l.gauge || ''), qty: l.qty || '' })),
+             cust: r.cust, kg: parseFloat(r.kg) || 0, spec: r.spec || '65',
+             r: (r.r || []).map(v => parseInt(v, 10)).filter(v => v > 0), reactive: !!r.reactive, repass: !!r.repass };
+  });
+  const kg = rows.reduce((a, r) => a + r.kg, 0);
   if (!kg) return formError(tr('needKg'));
-  if (kg > 6000 && !confirm(tr('badKg', { v: kg }))) return;
-  const r = form.r.map(v => parseInt(v, 10)).filter(v => v > 0);
-  const odd = r.find(v => v < 25 || v > 600);
+  const big = rows.find(r => r.kg > 6000);
+  if (big && !confirm(tr('badKg', { v: big.kg }))) return;
+  const allR = [].concat.apply([], rows.map(r => r.r));
+  const odd = allR.find(v => v < 25 || v > 600);
   if (odd && !confirm(tr('badRd', { v: odd }))) return;
-  if (!r.length && !confirm(tr('noRd'))) return;
-  const lines = form.lines.map(l => ({ prod: l.prod, size: l.size || '', len: l.len || '', gauge: l.gauge || '', cust: l.cust || '', qty: l.qty || '' }));
-  const rec = { ts: Date.now(), date: S.date, shift: S.shift, sup: S.sup, lines: lines, kg: kg, spec: form.spec,
-                r: r, reactive: !!form.reactive, repass: !!form.repass, tok: tok };
+  if (!allR.length && !confirm(tr('noRd'))) return;
+  const rec = { ts: Date.now(), date: S.date, shift: S.shift, sup: S.sup, rows: rows, kg: kg, dip: parseFloat(form.dip) || null, tok: tok };
   $('save').disabled = true;
   const p = editingId ? db.ref('shift_jigs/' + S.date + '/' + editingId).set(Object.assign({}, rec, { ts: jigs[editingId].ts, edited: Date.now() }))
                       : db.ref('shift_jigs/' + S.date).push(rec);
@@ -408,6 +503,16 @@ function flashOk(text) {
   $('list').parentNode.insertBefore(m, $('list')); setTimeout(() => m.remove(), 2500);
 }
 
+/* ---------------- kettle level ----------------
+   Written through the shift on the phone (the opening level at the start,
+   the rest later) and sent once with the end of shift. */
+const kKey = () => 'kgc-kettle-' + S.date + '-' + S.shift;
+function kettleDraft() { try { return JSON.parse(localStorage.getItem(kKey()) || '{}'); } catch (e) { return {}; } }
+function renderKettle() { const k = kettleDraft(); document.querySelectorAll('[data-kt]').forEach(inp => { if (document.activeElement !== inp) inp.value = k[inp.dataset.kt] || ''; }); }
+document.querySelectorAll('[data-kt]').forEach(inp => inp.oninput = () => {
+  const k = kettleDraft(); k[inp.dataset.kt] = inp.value.replace(/[^\d.]/g, ''); localStorage.setItem(kKey(), JSON.stringify(k));
+});
+
 /* ---------------- end of shift ---------------- */
 $('close-open').onclick = function () {
   $('sheet').hidden = true; $('bar').hidden = true; $('close').hidden = false;
@@ -424,8 +529,12 @@ $('close-cancel').onclick = openSheet;
 $('close-save').onclick = function () {
   const m = $('close-msg');
   if (!closeDraft.dryer) { m.className = 'msg err'; m.textContent = tr('needDryer'); return; }
+  const kd = kettleDraft(), kettle = {};
+  ['b1', 'b2', 'a1', 'a2'].forEach(k => { const v = parseFloat(kd[k]); if (v) kettle[k] = v; });
+  if (!kettle.b1 && !kettle.b2 && !confirm(tr('noKettle'))) return;
   const rec = { ts: Date.now(), sup: S.sup, ash: parseFloat($('ash').value) || 0, dryer: closeDraft.dryer,
-                dryerHrs: closeDraft.dryer === 'down' ? (parseFloat($('dhrs').value) || null) : null, tok: tok };
+                dryerHrs: closeDraft.dryer === 'down' ? (parseFloat($('dhrs').value) || null) : null,
+                kettle: Object.keys(kettle).length ? kettle : null, tok: tok };
   db.ref('shift_close/' + S.date + '/' + S.shift).set(rec)
     .then(() => { openSheet(); flashOk(tr('closed')); })
     .catch(() => { m.className = 'msg err'; m.textContent = tr('saveErr'); });
