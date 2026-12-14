@@ -60,7 +60,7 @@
   .btn.sec { background:#fff; color:var(--accent); border:1.5px solid var(--accent); }
   .btn.ghost { background:none; color:var(--ink2); font-weight:500; min-height:auto; padding:10px; }
   .btns { display:flex; gap:10px; }
-  .item { border:1px solid var(--line); border-radius:12px; padding:10px; margin-top:10px; background:var(--soft); }
+  .item { border-radius:12px; padding:10px; margin-top:8px; background:var(--soft); }
   .item .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:14px; color:var(--ink2); }
   .item .hd button { background:none; border:0; color:var(--warn); font:inherit; font-size:14px; }
   .jig { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
@@ -83,11 +83,23 @@
   .msg.ok { display:block; background:var(--accent-soft); color:var(--accent); }
   .hint { font-size:13px; color:var(--ink3); margin:6px 0 0; }
   .trial { background:var(--react-soft); color:var(--react); font-size:13px; padding:8px 12px; border-radius:10px; margin-bottom:12px; }
-  .rowc { border:1.5px solid var(--line); border-radius:12px; padding:12px; margin-top:12px; background:#fff; }
+  .rowc { border-top:3px solid var(--accent); padding:10px 0 4px; margin-top:14px; }
+  .rowc:first-child { border-top:0; margin-top:0; padding-top:0; }
   .rowc > .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; color:var(--accent); margin-bottom:4px; }
   .rowc > .hd button, .item .hd button { background:none; border:0; color:var(--warn); font:inherit; font-size:14px; }
   .chip.ch { color:var(--ink3); border-style:dashed; }
   .chips.fold { gap:6px; }
+  /* a choice already made: label and value on one line */
+  .fl { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .fl .lbl { margin:0; flex:1; }
+  .fl .chip { min-height:40px; padding:6px 12px; }
+  /* short numeric choices sit in an even grid so each is easy to hit */
+  .chips.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); }
+  .chips.grid .chip { padding:10px 4px; }
+  .chips.grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .chips.grid3 .chip { padding:10px 2px; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #form { padding:12px; }
+  @media (max-width:380px) { main { padding:10px 10px; } .item { padding:8px; } }
   .chips.fold .chip { padding:6px 10px; min-height:40px; font-size:14.5px; }
   .btn.add { background:var(--accent-soft); color:var(--accent); border:1.5px dashed var(--accent); font-size:15px; min-height:48px; margin-top:10px; }
   .kt { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
@@ -150,7 +162,6 @@
     <input class="f ltr" id="dip" inputmode="decimal">
 
     <div class="msg" id="form-msg"></div>
-    <div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="cancel" data-t="cancel">Cancel</button><button type="button" class="btn" id="save" data-t="save">Save jig</button></div>
     <button type="button" class="btn ghost" id="void" hidden data-t="voidBtn">Delete this jig</button>
   </section>
 
@@ -162,11 +173,20 @@
     <div class="lbl" data-t="dryer">Did the dryer run normally this shift?</div>
     <div class="chips"><button type="button" class="chip big" data-dryer="ok" data-t="yes">Yes</button><button type="button" class="chip big" data-dryer="down" data-t="noDown">No, it broke down</button></div>
     <div id="dryer-hrs" hidden><div class="lbl" data-t="dryerHrs">Hours down</div><input class="f ltr" id="dhrs" inputmode="decimal"></div>
+    <div class="lbl" style="margin-top:18px;font-size:15px;color:var(--ink)" data-t="kettle">Kettle level (cm)</div>
+    <div class="lbl" data-t="kBefore">Before adding zinc</div>
+    <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="b1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="b2" inputmode="decimal"></label></div>
+    <div class="lbl" data-t="kAfter">After adding zinc (only if zinc was added)</div>
+    <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="a1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="a2" inputmode="decimal"></label></div>
     <div class="msg" id="close-msg"></div>
     <div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="close-cancel" data-t="cancel">Cancel</button><button type="button" class="btn" id="close-save" data-t="saveClose">Save</button></div>
   </section>
 </main>
 
+<div class="bar" id="fbar" hidden>
+  <button type="button" class="btn sec" id="cancel" data-t="cancel" style="flex:0 0 34%">Cancel</button>
+  <button type="button" class="btn" id="save" data-t="save">Save jig</button>
+</div>
 <div class="bar" id="bar" hidden>
   <button type="button" class="btn sec" id="repeat" data-t="repeat">Repeat last</button>
   <button type="button" class="btn" id="new" data-t="newBtn">+ New jig</button>
@@ -302,7 +322,7 @@ $('change-shift').onclick = () => { $('sheet').hidden = true; $('bar').hidden = 
 function openSheet() {
   // a page left open from a previous day starts the new day's sheet
   if (S.date !== sheetDate(S.shift)) S.date = sheetDate(S.shift);
-  $('setup').hidden = true; $('form').hidden = true; $('close').hidden = true;
+  $('setup').hidden = true; $('form').hidden = true; $('fbar').hidden = true; $('close').hidden = true;
   $('sheet').hidden = false; $('bar').hidden = false;
   $('trial').hidden = S.date >= OFFICIAL_FROM;
   if (ref) ref.off();
@@ -366,7 +386,7 @@ function startForm(j, id) {
     if (!id) R.forEach(r => { r.kg = ''; r.r = []; r.reactive = false; r.repass = false; r.items.forEach(l => { l.qty = ''; }); });
     form = { rows: R, dip: id && j.dip ? String(j.dip) : '' };
   } else form = { rows: [blankRow()], dip: '' };
-  $('sheet').hidden = true; $('bar').hidden = true; $('form').hidden = false;
+  $('sheet').hidden = true; $('bar').hidden = true; $('form').hidden = false; $('fbar').hidden = false;
   $('form-title').textContent = tr(id ? 'editJig' : 'newJig');
   $('void').hidden = !id;
   $('form-msg').className = 'msg';
@@ -376,14 +396,14 @@ function startForm(j, id) {
 
 /* A row of choices. Once one is picked it folds to that choice and a "Change"
    button, so a filled row takes a few lines on the phone instead of a screen. */
-function chipRow(key, path, obj, values, allowOther) {
+function chipRow(key, path, obj, values, allowOther, label, grid) {
   const cur = obj[key] || '';
   const isOther = cur && values.indexOf(cur) === -1;
   const open = !cur || obj['_x_' + key] || obj['_o_' + key];
   const at = ' data-k="' + key + '" data-p="' + path + '"';
-  if (!open) return '<div class="chips"><button type="button" class="chip on"' + at + ' data-open="1">' + esc(cur) + '</button>' +
+  if (!open) return '<div class="fl"><div class="lbl">' + esc(label) + '</div><button type="button" class="chip on"' + at + ' data-open="1"><bdi>' + esc(cur) + '</bdi></button>' +
     '<button type="button" class="chip ch"' + at + ' data-open="1">' + esc(tr('change')) + '</button></div>';
-  return '<div class="chips">' + values.map(v => '<button type="button" class="chip' + (v === cur ? ' on' : '') + '"' + at + ' data-v="' + esc(v) + '">' + esc(v) + '</button>').join('') +
+  return '<div class="lbl">' + esc(label) + '</div><div class="chips' + (grid ? ' ' + (grid === 3 ? 'grid3' : 'grid') : '') + '">' + values.map(v => '<button type="button" class="chip' + (v === cur ? ' on' : '') + '"' + at + ' data-v="' + esc(v) + '">' + esc(v) + '</button>').join('') +
     (allowOther ? '<button type="button" class="chip' + (isOther || obj['_o_' + key] ? ' on' : '') + '"' + at + ' data-other="1">' + esc(tr('other')) + '</button>' : '') + '</div>' +
     (allowOther && (isOther || obj['_o_' + key]) ? '<input class="f" style="margin-top:8px" data-ok="' + key + '" data-p="' + path + '" placeholder="' + esc(tr('typeHere')) + '" value="' + esc(isOther ? cur : '') + '">' : '');
 }
@@ -404,11 +424,11 @@ function itemHTML(l, ri, ii, n) {
   return '<div class="item">' +
     (n > 1 ? '<div class="hd"><span>' + esc(tr('size2')) + ' ' + (ii + 1) + '</span><button type="button" data-rmi="' + p + '">' + esc(tr('remove')) + '</button></div>' : '') +
     (folded(l, pieces) ? foldedHTML(l, p, pieces) :
-    '<div class="lbl">' + esc(tr('product')) + '</div>' + chipRow('prod', p, l, PRODUCTS, true) +
-    (l.prod ? '<div class="lbl">' + esc(tr('size')) + '</div>' + chipRow('size', p, l, SIZES[l.prod] || [], true) : '') +
-    (l.prod && !pieces ? '<div class="lbl">' + esc(tr('length')) + '</div>' + chipRow('len', p, l, LENGTHS, true) : '') +
-    (l.prod && !pieces ? '<div class="lbl">' + esc(tr('gauge')) + '</div>' + chipRow('gauge', p, l, GAUGES, true) : '')) +
-    (l.prod ? '<div class="lbl">' + esc(tr('qty')) + '</div><div class="row"><input class="f ltr" inputmode="numeric" data-qty="' + p + '" value="' + esc(l.qty === 'Each' ? '' : l.qty) + '"><button type="button" class="chip' + (l.qty === 'Each' ? ' on' : '') + '" data-each="' + p + '" style="flex:0 0 auto">' + esc(tr('each')) + '</button></div>' : '') +
+    chipRow('prod', p, l, PRODUCTS, true, tr('product')) +
+    (l.prod ? chipRow('size', p, l, SIZES[l.prod] || [], true, tr('size')) : '') +
+    (l.prod && !pieces ? chipRow('len', p, l, LENGTHS, true, tr('length'), true) : '') +
+    (l.prod && !pieces ? chipRow('gauge', p, l, GAUGES, true, tr('gauge'), true) : '')) +
+    (l.prod ? '<div class="lbl">' + esc(tr('qty')) + '</div><div class="row"><input class="f ltr" inputmode="numeric" enterkeyhint="next" data-qty="' + p + '" value="' + esc(l.qty === 'Each' ? '' : l.qty) + '"><button type="button" class="chip' + (l.qty === 'Each' ? ' on' : '') + '" data-each="' + p + '" style="flex:0 0 auto">' + esc(tr('each')) + '</button></div>' : '') +
   '</div>';
 }
 
@@ -418,16 +438,23 @@ function rowHTML(r, ri) {
     (n > 1 ? '<div class="hd"><span>' + esc(tr('row')) + ' ' + (ri + 1) + '</span><button type="button" data-rmr="' + ri + '">' + esc(tr('remove')) + '</button></div>' : '') +
     r.items.map((l, ii) => itemHTML(l, ri, ii, r.items.length)).join('') +
     '<button type="button" class="btn ghost" data-addi="' + ri + '">' + esc(tr('addSize')) + '</button>' +
-    '<div class="lbl">' + esc(tr('customer')) + '</div>' + chipRow('cust', String(ri), r, CUSTOMERS, true) +
-    '<div class="lbl">' + esc(tr(n > 1 ? 'rowKg' : 'weight')) + '</div><input class="f ltr" data-kg="' + ri + '" inputmode="decimal" value="' + esc(r.kg) + '">' +
+    chipRow('cust', String(ri), r, CUSTOMERS, true, tr('customer'), 3) +
+    '<div class="lbl">' + esc(tr(n > 1 ? 'rowKg' : 'weight')) + '</div><input class="f ltr" enterkeyhint="next" data-kg="' + ri + '" inputmode="decimal" value="' + esc(r.kg) + '">' +
     (n > 1 && ri > 0 ? '<p class="hint">' + esc(tr('rowKgHint')) + '</p>' : '') +
-    '<div class="lbl">' + esc(tr('spec')) + '</div><div class="chips">' + SPECS.map(v => '<button type="button" class="chip' + (v === r.spec ? ' on' : '') + '" data-spec="' + ri + '" data-v="' + v + '">' + v + ' µm</button>').join('') + '</div>' +
-    '<div class="lbl">' + esc(tr('readings')) + '</div><div class="rd">' + [0, 1, 2, 3, 4].map(k => '<input class="f ltr" inputmode="numeric" data-rd="' + ri + '" data-n="' + k + '" value="' + esc(r.r[k] || '') + '">').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('spec')) + '</div><div class="chips grid">' + SPECS.map(v => '<button type="button" class="chip' + (v === r.spec ? ' on' : '') + '" data-spec="' + ri + '" data-v="' + v + '"><bdi>' + v + ' µm</bdi></button>').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('readings')) + '</div><div class="rd">' + [0, 1, 2, 3, 4].map(k => '<input class="f ltr" inputmode="numeric" enterkeyhint="next" maxlength="3" data-rd="' + ri + '" data-n="' + k + '" value="' + esc(r.r[k] || '') + '">').join('') + '</div>' +
     '<div class="lbl">' + esc(tr('flags')) + '</div><div class="tog"><button type="button" class="chip r' + (r.reactive ? ' on' : '') + '" data-flag="reactive" data-i="' + ri + '">Reactive</button>' +
       '<button type="button" class="chip p' + (r.repass ? ' on' : '') + '" data-flag="repass" data-i="' + ri + '">Re-pass</button></div>' +
   '</div>';
 }
 
+let justFolded = null;
+/** Move to the next box of the form, or close the keyboard after the last one. */
+function nextField(inp) {
+  const all = Array.from($('form').querySelectorAll('input'));
+  const n = all[all.indexOf(inp) + 1];
+  if (n) { n.focus(); if (n.select) n.select(); } else inp.blur();
+}
 function renderForm() {
   const box = $('rows');
   box.innerHTML = form.rows.map(rowHTML).join('');
@@ -438,6 +465,7 @@ function renderForm() {
     if (b.dataset.open) { o['_x_' + k] = true; }
     else if (b.dataset.other) { o[k] = ''; o['_o_' + k] = true; delete o['_x_' + k]; }
     else { o[k] = b.dataset.v; delete o['_o_' + k]; delete o['_x_' + k]; if (k === 'prod') { o.size = ''; delete o._x_size; } }
+    if (!b.dataset.open && b.dataset.p.indexOf('.') !== -1 && folded(o, NO_LEN.indexOf(o.prod) !== -1)) justFolded = b.dataset.p;
     renderForm();
     if (b.dataset.other) { const inp = box.querySelector('[data-ok="' + k + '"][data-p="' + b.dataset.p + '"]'); if (inp) inp.focus(); }
   });
@@ -448,7 +476,14 @@ function renderForm() {
   box.querySelectorAll('[data-rmr]').forEach(b => b.onclick = () => { form.rows.splice(+b.dataset.rmr, 1); renderForm(); });
   box.querySelectorAll('[data-addi]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.addi]; r.items.push(blankItem(r.items[r.items.length - 1])); renderForm(); });
   box.querySelectorAll('[data-kg]').forEach(inp => inp.oninput = () => { form.rows[+inp.dataset.kg].kg = inp.value.replace(/[^\d.]/g, ''); });
-  box.querySelectorAll('[data-rd]').forEach(inp => inp.oninput = () => { form.rows[+inp.dataset.rd].r[+inp.dataset.n] = inp.value.replace(/[^\d]/g, ''); });
+  box.querySelectorAll('[data-rd]').forEach(inp => inp.oninput = () => {
+    const v = inp.value.replace(/[^\d]/g, '');
+    form.rows[+inp.dataset.rd].r[+inp.dataset.n] = v;
+    // readings are 25–199 µm: one starting 1 or 2 has three digits, any other two — then go to the next box
+    if (v.length >= (/^[12]/.test(v) ? 3 : 2)) nextField(inp);
+  });
+  box.querySelectorAll('input').forEach(inp => inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nextField(inp); } });
+  if (justFolded) { const q = box.querySelector('[data-qty="' + justFolded + '"]'); justFolded = null; if (q && !q.value) q.focus(); }
   box.querySelectorAll('[data-spec]').forEach(b => b.onclick = () => { form.rows[+b.dataset.spec].spec = b.dataset.v; renderForm(); });
   box.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.i]; r[b.dataset.flag] = !r[b.dataset.flag]; renderForm(); });
 }
@@ -519,6 +554,7 @@ $('close-open').onclick = function () {
   closeDraft = { dryer: null }; $('ash').value = ''; $('dhrs').value = ''; $('dryer-hrs').hidden = true;
   document.querySelectorAll('[data-dryer]').forEach(b => b.classList.remove('on'));
   $('close-msg').className = 'msg';
+  renderKettle(); window.scrollTo(0, 0);
 };
 document.querySelectorAll('[data-dryer]').forEach(b => b.onclick = () => {
   closeDraft.dryer = b.dataset.dryer;
