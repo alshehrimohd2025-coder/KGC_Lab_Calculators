@@ -8,6 +8,7 @@ The owner is Mohammed Alshehri, a chemical engineer in Saudi Arabia. Times are A
 | What | Where |
 |---|---|
 | Inbox: postings the owner pastes, and postings the agent suggests | Notion data source `collection://42fcd223-43cf-81df-b9c0-000b43d92a8f` ("📥 صندوق الإعلانات") |
+| Paste page: one page the owner pastes into from his phone | Notion page `439cd22343cf81acabc3dfbfd1d842a7` ("📲 الصق هنا") |
 | Applications log | Notion data source `collection://42fcd223-43cf-81a7-a299-000bcf233095` ("سجل التقديم على الوظائف") |
 | CV PDFs | Google Drive folder `1HCxVq9vJw7wtZWMy2HdI3yspMARxO3Lc` ("Job Applications") |
 | CV builder | `job_applications/build_cv.py` on branch `claude/clever-brown-5alfi1` (base spec `specs/Base.json`) |
@@ -28,7 +29,23 @@ Log status values: Sent, Replied, Interview, Rejected, Offer, No Response, Apply
 
 ## Mode PROCESS (daily at 16:47, or on demand with Run now)
 
-Do A, then B. If the inbox has nothing new and no reply is new, end quickly.
+Do A0, then A, then B. If the paste page and the inbox have nothing new and no reply is new, end quickly.
+
+### A0. Empty the paste page into the inbox
+
+Fetch the paste page ("📲 الصق هنا"). Everything below its first divider (`---`) is what the owner pasted.
+If that part is empty, skip to A.
+
+1. Split it into separate postings. One posting is one job ad, or one contact list. Text, links, emails and
+   screenshots that sit next to each other and belong to the same ad stay together. When unsure, keep them together.
+2. For each posting, create an inbox page: Status = جديد; Source = the best guess (LinkedIn for a linkedin.com link,
+   otherwise WhatsApp or Telegram if the text says so, else Other); the title = company and role in a few words;
+   the page body = the pasted text exactly as it was, with any images and links.
+3. Only after all inbox pages are created, remove from the paste page exactly the text you moved (update_content,
+   old_str = that text, new_str empty). Keep the instructions line and the divider. Never use replace_content
+   here, so nothing the owner pasted while you worked is lost. If creating any inbox page failed, leave all the
+   pasted text where it is and say so in the summary.
+4. The new inbox items are then processed in A like any others, in this same run.
 
 ### A. New postings
 
