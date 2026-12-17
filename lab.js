@@ -456,21 +456,47 @@
     });
   }
 
+  /* A stored item is current when it holds the store sheet of WAREHOUSE_AS_OF
+     or anything recorded since. Each item carries that mark itself, so the
+     cards show every movement even when the one-off sheet copy below never
+     completed. The cards used to wait for that copy's marker, and while it
+     was missing they kept showing the sheet whatever was received or issued.
+     Received and used totals mark an item too: only the sheet and the
+     receive/issue log write them, and the log wrote them before items
+     carried the mark. What the older single quantity box left (qty, min,
+     unit only) predates the sheet and stays superseded by it. */
+  function isCurrentItem(cur, marker) {
+    if (!cur) return false;
+    if (marker === undefined) marker = inventory._warehouseSnapshot;
+    return cur.sourceAsOf === WAREHOUSE_AS_OF || marker === WAREHOUSE_VERSION ||
+      (cur.received != null && cur.used != null);
+  }
+
   function effectiveInventoryItem(def) {
-    return inventory._warehouseSnapshot === WAREHOUSE_VERSION && inventory[def.key]
-      ? Object.assign({}, def, inventory[def.key]) : def;
+    const cur = inventory[def.key];
+    return isCurrentItem(cur) ? Object.assign({}, def, cur) : def;
+  }
+
+  /* The stored item a movement starts from: the current record, or the store
+     sheet when what is stored predates it. */
+  function inventoryBase(def, cur) {
+    return Object.assign({}, def, isCurrentItem(cur) ? cur : {}, { sourceAsOf: WAREHOUSE_AS_OF });
   }
 
   /* Copy the supplied store sheet into the shared inventory once, and only
      from the authenticated editor session. Viewers see the same snapshot as
-     a fallback, but can never write it to Firebase. */
+     a fallback, but can never write it to Firebase. An item that already
+     holds the sheet or a later movement is left alone, so the copy can never
+     wind a balance back to the sheet. */
   function seedWarehouseSnapshot() {
     if (!IS_EDITOR || !IS_AUTHED) return Promise.resolve(false);
     const ref = database.ref('inventory');
-    return ref.child('_warehouseSnapshot').once('value').then(function (s) {
-      if (s.val() === WAREHOUSE_VERSION) return false;
+    return ref.once('value').then(function (s) {
+      const stored = s.val() || {};
+      if (stored._warehouseSnapshot === WAREHOUSE_VERSION) return false;
       const updates = {};
       DEFAULT_INVENTORY.forEach(function (d) {
+        if (isCurrentItem(stored[d.key], stored._warehouseSnapshot)) return;
         updates[d.key] = {
           qty: d.qty, min: d.min, unit: d.unit,
           received: d.received, used: d.used, sourceAsOf: WAREHOUSE_AS_OF
@@ -515,7 +541,14 @@
     const title = document.getElementById('manager-inventory-title');
     const sub = document.getElementById('manager-inventory-sub');
     if (title) title.textContent = t('lab.inv.title');
-    if (sub) sub.textContent = t('lab.inv.managerSub');
+    if (sub) {
+      // the balances are live; say so with the latest movement, not the sheet date
+      const last = DEFAULT_INVENTORY.reduce(function (m, d) {
+        const cur = inventory[d.key];
+        return isCurrentItem(cur) && Number(cur.updatedAt) > m ? Number(cur.updatedAt) : m;
+      }, 0);
+      sub.textContent = last ? t('lab.inv.managerSubLive', { date: dayKey(new Date(last)) }) : t('lab.inv.managerSub');
+    }
   }
 
   function renderManagerInventory() {
@@ -564,7 +597,8 @@
     return seedWarehouseSnapshot().then(function () {
       return database.ref('inventory/' + key).transaction(function (cur) {
         refused = false;
-        const base = Object.assign({}, def, cur || {});
+        const base = inventoryBase(def, cur);
+        base.updatedAt = Date.now();
         const q = Number(base.qty) || 0;
         let nq = q;
         if (type === 'in') {
@@ -588,12 +622,38 @@
     });
   }
 
+  /* The minimum goes through the same transaction, so a first change on an
+     item stores the whole current record rather than a lone minimum. */
   function setMinimum(key, value) {
+    const def = DEFAULT_INVENTORY.find(x => x.key === key);
     const v = Number(value);
+    if (!def) return Promise.reject(new Error('unknown item'));
     if (!IS_EDITOR || !IS_AUTHED || !isFinite(v) || v < 0) return Promise.reject(new Error('amount'));
     return seedWarehouseSnapshot().then(function () {
-      return database.ref('inventory/' + key + '/min').set(v);
+      return database.ref('inventory/' + key).transaction(function (cur) {
+        const base = inventoryBase(def, cur);
+        base.min = v;
+        return base;
+      });
     });
+  }
+
+  /* Read a typed quantity. Phones with an Arabic keyboard type Arabic-Indic
+     digits and the Arabic decimal mark: a number field reads "١٠٠" as empty
+     and "12٫5" as 125, so these fields are text and are read here instead.
+     Commas count only as thousands separators; anything else is refused
+     rather than guessed. Returns NaN when the text is not a quantity. */
+  function readAmount(text) {
+    let s = String(text == null ? '' : text).trim()
+      .replace(/[٠-٩]/g, c => String(c.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x06F0))
+      .replace(/٫/g, '.')
+      .replace(/[٬\s]/g, '');
+    if (s.indexOf(',') !== -1) {
+      if (!/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return NaN;
+      s = s.replace(/,/g, '');
+    }
+    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
   }
 
   function renderInventory() {
@@ -629,7 +689,7 @@
           (low ? ' — <b style="color:var(--crit)">' + esc(qty <= 0 ? t('lab.outOfStock') : t('lab.lowStock')) + '</b>' : '') + '</div>' +
         (canEdit ?
           '<div class="lab-inv-ctl">' +
-            '<input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-amt="' + d.key + '" placeholder="' + esc(t('lab.inv.amount')) + ' (' + unit + ')" aria-label="' + label + '">' +
+            '<input class="lab-inv-edit" type="text" inputmode="decimal" autocomplete="off" data-amt="' + d.key + '" placeholder="' + esc(t('lab.inv.amount')) + ' (' + unit + ')" aria-label="' + label + '">' +
             '<input class="lab-inv-edit lab-inv-note" type="text" maxlength="120" data-note="' + d.key + '" placeholder="' + esc(t('lab.inv.notePh')) + '" aria-label="' + esc(t('lab.col.note')) + '">' +
             '<div class="lab-inv-btns">' +
               '<button type="button" class="btn mini lab-inv-in" data-mv="in" data-k="' + d.key + '">+ ' + esc(t('lab.inv.receive')) + '</button>' +
@@ -637,10 +697,10 @@
             '</div>' +
             '<details class="lab-inv-more" data-more="' + d.key + '"' + (open[d.key] ? ' open' : '') + '><summary>' + esc(t('lab.inv.adjust')) + '</summary>' +
               '<label>' + esc(t('lab.inv.countLabel')) + '</label>' +
-              '<div class="lab-inv-row"><input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-set="' + d.key + '" value="' + qty + '">' +
+              '<div class="lab-inv-row"><input class="lab-inv-edit" type="text" inputmode="decimal" autocomplete="off" data-set="' + d.key + '" value="' + qty + '">' +
               '<button type="button" class="btn mini" data-mv="set" data-k="' + d.key + '">' + esc(t('lab.inv.apply')) + '</button></div>' +
               '<label>' + esc(t('lab.inv.minLabel')) + '</label>' +
-              '<div class="lab-inv-row"><input class="lab-inv-edit" type="number" min="0" step="any" inputmode="decimal" data-min="' + d.key + '" value="' + min + '">' +
+              '<div class="lab-inv-row"><input class="lab-inv-edit" type="text" inputmode="decimal" autocomplete="off" data-min="' + d.key + '" value="' + min + '">' +
               '<button type="button" class="btn mini" data-mv="min" data-k="' + d.key + '">' + esc(t('lab.inv.apply')) + '</button></div>' +
             '</details>' +
             '<div class="lab-inv-msg" data-msg="' + d.key + '" role="status"' +
@@ -683,14 +743,17 @@
         const amtEl = field('amt'), noteEl = field('note');
         let p;
         if (mv === 'min') {
-          p = setMinimum(key, field('min').value);
+          const v = readAmount(field('min').value);
+          if (!(v >= 0)) { say(t('lab.inv.errAmount'), true); return; }
+          p = setMinimum(key, v);
         } else if (mv === 'set') {
-          const v = field('set').value;
-          if (v === '' || !(Number(v) >= 0)) { say(t('lab.inv.errAmount'), true); return; }
+          const v = readAmount(field('set').value);
+          if (!(v >= 0)) { say(t('lab.inv.errAmount'), true); return; }
           p = moveStock(key, 'set', v, noteEl.value);
         } else {
-          if (!(Number(amtEl.value) > 0)) { say(t('lab.inv.errAmount'), true); amtEl.focus(); return; }
-          p = moveStock(key, mv, amtEl.value, noteEl.value);
+          const v = readAmount(amtEl.value);
+          if (!(v > 0)) { say(t('lab.inv.errAmount'), true); amtEl.focus(); return; }
+          p = moveStock(key, mv, v, noteEl.value);
         }
         btn.disabled = true;
         p.then(function () {
