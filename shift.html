@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f6a6e">
+<title>KGC Jig Sheet</title>
+<!--
+  Supervisor's jig sheet — the paper "Daily Jig Galvanising process" sheet
+  on a phone. Separate from the lab site on purpose: a supervisor only
+  ever sees the shift they are working, never history or lab data.
+
+  Writes (no sign-in; see database.rules.json):
+    shift_jigs/<date>/<push>   one jig: { ts, date, shift, sup, rows[], kg, dip,
+                               tok, void? } — a jig is one or more rows of the
+                               paper sheet; each row is { items[{prod,size,len,
+                               gauge,qty}], cust, kg, spec, r[], reactive, repass }
+                               and kg is the jig total. (Records saved before
+                               14 Dec 2026 have lines[] + one kg/r/spec instead.)
+    shift_close/<date>/<D|N>   end of shift: { ts, sup, ash, dryer, dryerHrs,
+                               kettle{b1,b2,a1,a2}, tok }
+  The rules only allow adding new records, plus changes from the same phone
+  (tok kept in this browser) for 15 minutes, so a typo can be fixed but
+  nothing older can be altered. The lab engineer can change anything.
+  A night shift that runs past midnight stays on the date it started.
+-->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+  :root { --ink:#1d262b; --ink2:#4a565d; --ink3:#7b868c; --line:#d9dee1; --soft:#f3f5f6; --bg:#f6f7f8;
+          --accent:#2f6a6e; --accent-soft:#e6efef; --warn:#a8512e; --warn-soft:#f6e6df; --react:#a8792e; --react-soft:#f5ecdd; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI","Geeza Pro",sans-serif; padding-bottom:90px; }
+  header { position:sticky; top:0; z-index:5; background:var(--accent); color:#fff; padding:12px 16px; display:flex; align-items:center; gap:10px; }
+  header h1 { font-size:18px; margin:0; flex:1; }
+  header .sub { font-size:12.5px; opacity:.85; display:block; font-weight:400; }
+  .lang { display:flex; border:1px solid rgba(255,255,255,.6); border-radius:999px; overflow:hidden; }
+  .lang button { background:none; border:0; color:#fff; padding:6px 12px; font:inherit; font-size:14px; }
+  .lang button.on { background:#fff; color:var(--accent); font-weight:700; }
+  main { padding:14px 16px; max-width:640px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  .lbl { font-size:13px; color:var(--ink2); margin:12px 0 6px; font-weight:600; }
+  .lbl:first-child { margin-top:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:10px 14px; font:inherit; font-size:15px; min-height:46px; color:var(--ink); }
+  .chip.on { border-color:var(--accent); background:var(--accent); color:#fff; font-weight:700; }
+  .chip.big { flex:1; font-size:17px; min-height:56px; }
+  input.f { font:inherit; font-size:18px; padding:10px 12px; border:1.5px solid var(--line); border-radius:10px; width:100%; background:#fff; color:var(--ink); }
+  input.f:focus { outline:none; border-color:var(--accent); }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row > * { flex:1; }
+  .rd { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .rd input { text-align:center; padding:10px 4px; }
+  .tog { display:flex; gap:8px; }
+  .tog .chip { flex:1; }
+  .tog .chip.on.r { background:var(--react); border-color:var(--react); }
+  .tog .chip.on.p { background:var(--warn); border-color:var(--warn); }
+  .btn { font:inherit; font-size:17px; font-weight:700; border:0; border-radius:12px; padding:14px; width:100%; background:var(--accent); color:#fff; min-height:54px; }
+  .btn.sec { background:#fff; color:var(--accent); border:1.5px solid var(--accent); }
+  .btn.ghost { background:none; color:var(--ink2); font-weight:500; min-height:auto; padding:10px; }
+  .btns { display:flex; gap:10px; }
+  .item { border-radius:12px; padding:10px; margin-top:8px; background:var(--soft); }
+  .item .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:14px; color:var(--ink2); }
+  .item .hd button { background:none; border:0; color:var(--warn); font:inherit; font-size:14px; }
+  .jig { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+  .jig:first-of-type { border-top:0; }
+  .jig .n { width:28px; height:28px; border-radius:50%; background:var(--accent-soft); color:var(--accent); font-weight:700; display:grid; place-items:center; font-size:13px; flex:0 0 auto; }
+  .jig .b { flex:1; min-width:0; }
+  .jig .t { font-weight:600; }
+  .jig .s { font-size:13px; color:var(--ink3); }
+  .jig .kg { font-weight:700; white-space:nowrap; }
+  .jig.void { opacity:.45; text-decoration:line-through; }
+  .tag { font-size:11.5px; font-weight:700; padding:1px 7px; border-radius:6px; margin-inline-start:4px; }
+  .tag.r { background:var(--react-soft); color:var(--react); } .tag.p { background:var(--warn-soft); color:var(--warn); }
+  .edit { background:none; border:0; color:var(--accent); font:inherit; font-size:13px; padding:2px 0; }
+  .total { display:flex; justify-content:space-between; font-size:15px; padding-top:10px; border-top:2px solid var(--ink); margin-top:6px; }
+  .total b { font-size:20px; }
+  .bar { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:10px; z-index:5; }
+  .bar .btn { flex:1; }
+  .msg { font-size:14px; padding:8px 10px; border-radius:8px; margin-top:10px; display:none; }
+  .msg.err { display:block; background:var(--warn-soft); color:var(--warn); }
+  .msg.ok { display:block; background:var(--accent-soft); color:var(--accent); }
+  .hint { font-size:13px; color:var(--ink3); margin:6px 0 0; }
+  .trial { background:var(--react-soft); color:var(--react); font-size:13px; padding:8px 12px; border-radius:10px; margin-bottom:12px; }
+  .rowc { border-top:3px solid var(--accent); padding:10px 0 4px; margin-top:14px; }
+  .rowc:first-child { border-top:0; margin-top:0; padding-top:0; }
+  .rowc > .hd { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-size:15px; color:var(--accent); margin-bottom:4px; }
+  .rowc > .hd button, .item .hd button { background:none; border:0; color:var(--warn); font:inherit; font-size:14px; }
+  .chip.ch { color:var(--ink3); border-style:dashed; }
+  .chips.fold { gap:6px; }
+  /* a choice already made: label and value on one line */
+  .fl { display:flex; align-items:center; gap:8px; margin-top:10px; }
+  .fl .lbl { margin:0; flex:1; }
+  .fl .chip { min-height:40px; padding:6px 12px; }
+  /* short numeric choices sit in an even grid so each is easy to hit */
+  .chips.grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px, 1fr)); }
+  .chips.grid .chip { padding:10px 4px; }
+  .chips.grid3 { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .chips.grid3 .chip { padding:10px 2px; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #form { padding:12px; }
+  @media (max-width:380px) { main { padding:10px 10px; } .item { padding:8px; } }
+  .chips.fold .chip { padding:6px 10px; min-height:40px; font-size:14.5px; }
+  .btn.add { background:var(--accent-soft); color:var(--accent); border:1.5px dashed var(--accent); font-size:15px; min-height:48px; margin-top:10px; }
+  .kt { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .kt label { font-size:12.5px; color:var(--ink2); }
+  .kt input { margin-top:3px; }
+  .jig .rw { padding:2px 0; }
+  .jig .rw + .rw { border-top:1px dashed var(--line); margin-top:4px; padding-top:6px; }
+  .jig .rw .kg2 { font-size:13px; font-weight:700; color:var(--ink2); }
+  [hidden] { display:none !important; }
+  html[dir=rtl] body { font-family:system-ui,"Geeza Pro","SF Arabic",sans-serif; }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span data-t="title">Jig Sheet</span><span class="sub" id="hdr-sub"></span></h1>
+  <div class="lang"><button type="button" data-lang="en">EN</button><button type="button" data-lang="ar">ع</button></div>
+</header>
+
+<main>
+  <!-- 1. who and which shift -->
+  <section class="card" id="setup">
+    <h2 data-t="setupTitle">Start of shift</h2>
+    <div class="lbl" data-t="shift">Shift</div>
+    <div class="chips"><button type="button" class="chip big" data-shift="D" data-t="day">Day</button><button type="button" class="chip big" data-shift="N" data-t="night">Night</button></div>
+    <div class="lbl" data-t="supName">Supervisor name</div>
+    <input class="f" id="sup" autocomplete="name">
+    <p class="hint" id="date-hint"></p>
+    <div class="msg" id="setup-msg"></div>
+    <button type="button" class="btn" id="start" style="margin-top:12px" data-t="startBtn">Start</button>
+  </section>
+
+  <!-- 2. the shift's sheet -->
+  <section id="sheet" hidden>
+    <div class="trial" id="trial" hidden data-t="trialNote">Trial week — these entries are for practice and are not counted.</div>
+    <section class="card">
+      <h2><span data-t="thisShift">This shift</span> — <span id="sheet-title" class="ltr"></span></h2>
+      <div id="list"></div>
+      <div class="total"><span><span data-t="jigs">Jigs</span>: <b id="tot-n" class="ltr">0</b></span><span><span data-t="totalKg">Total</span>: <b id="tot-kg" class="ltr">0</b> kg</span></div>
+    </section>
+    <section class="card">
+      <h2 data-t="kettle">Kettle level (cm)</h2>
+      <div class="lbl" data-t="kBefore">Before adding zinc</div>
+      <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="b1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="b2" inputmode="decimal"></label></div>
+      <div class="lbl" data-t="kAfter">After adding zinc (only if zinc was added)</div>
+      <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="a1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="a2" inputmode="decimal"></label></div>
+      <p class="hint" data-t="kHint">Kept on this phone and sent with "End of shift".</p>
+    </section>
+    <button type="button" class="btn ghost" id="change-shift" data-t="changeShift">Change shift / name</button>
+    <button type="button" class="btn sec" id="close-open" data-t="closeShift">End of shift: ash and dryer</button>
+  </section>
+
+  <!-- 3. one jig: one or more rows of the paper sheet -->
+  <section class="card" id="form" hidden>
+    <h2 id="form-title" data-t="newJig">New jig</h2>
+    <div id="rows"></div>
+    <button type="button" class="btn add" id="add-row" data-t="addRow">+ Add a row to this jig (another customer or weight)</button>
+
+    <div class="lbl" data-t="dip">Total time taken (min) — if measured</div>
+    <input class="f ltr" id="dip" inputmode="decimal">
+
+    <div class="msg" id="form-msg"></div>
+    <button type="button" class="btn ghost" id="void" hidden data-t="voidBtn">Delete this jig</button>
+  </section>
+
+  <!-- 4. end of shift -->
+  <section class="card" id="close" hidden>
+    <h2 data-t="closeTitle">End of shift</h2>
+    <div class="lbl" data-t="ash">Ash removed this shift (kg)</div>
+    <input class="f ltr" id="ash" inputmode="numeric">
+    <div class="lbl" data-t="dryer">Did the dryer run normally this shift?</div>
+    <div class="chips"><button type="button" class="chip big" data-dryer="ok" data-t="yes">Yes</button><button type="button" class="chip big" data-dryer="down" data-t="noDown">No, it broke down</button></div>
+    <div id="dryer-hrs" hidden><div class="lbl" data-t="dryerHrs">Hours down</div><input class="f ltr" id="dhrs" inputmode="decimal"></div>
+    <div class="lbl" style="margin-top:18px;font-size:15px;color:var(--ink)" data-t="kettle">Kettle level (cm)</div>
+    <div class="lbl" data-t="kBefore">Before adding zinc</div>
+    <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="b1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="b2" inputmode="decimal"></label></div>
+    <div class="lbl" data-t="kAfter">After adding zinc (only if zinc was added)</div>
+    <div class="kt"><label><span data-t="opening">Opening level</span><input class="f ltr" data-kt="a1" inputmode="decimal"></label><label><span data-t="closing">Closing level</span><input class="f ltr" data-kt="a2" inputmode="decimal"></label></div>
+    <div class="msg" id="close-msg"></div>
+    <div class="btns" style="margin-top:14px"><button type="button" class="btn sec" id="close-cancel" data-t="cancel">Cancel</button><button type="button" class="btn" id="close-save" data-t="saveClose">Save</button></div>
+  </section>
+</main>
+
+<div class="bar" id="fbar" hidden>
+  <button type="button" class="btn sec" id="cancel" data-t="cancel" style="flex:0 0 34%">Cancel</button>
+  <button type="button" class="btn" id="save" data-t="save">Save jig</button>
+</div>
+<div class="bar" id="bar" hidden>
+  <button type="button" class="btn sec" id="repeat" data-t="repeat">Repeat last</button>
+  <button type="button" class="btn" id="new" data-t="newBtn">+ New jig</button>
+</div>
+
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyCCqt5vp8BPvKto38CUrS5cos-8Dpvgu40",
+  authDomain: "kgc-galvanizing-monitor.firebaseapp.com",
+  projectId: "kgc-galvanizing-monitor",
+  databaseURL: "https://kgc-galvanizing-monitor-default-rtdb.asia-southeast1.firebasedatabase.app",
+  appId: "1:880978608319:web:5a318377dd8149494640a"
+});
+const db = firebase.database();
+
+/* Entries before this date are a trial run and are not counted anywhere. */
+const OFFICIAL_FROM = '2027-01-01';
+const EDIT_MS = 15 * 60 * 1000;
+
+/* Choices come from 2,203 jig lines transcribed from the paper sheets
+   (Aug–Sep 2026), most frequent first; "Other" always allows typing. */
+const PRODUCTS = ['Tray', 'Cover', 'Trunking', 'Ladder', 'PFO', 'Channel', 'Tube', 'Angle', 'Frame', 'Fitting', 'Basket', 'Fish plate', 'Cantilever', 'Bracket', 'Plate', 'Stand'];
+/* products sold by piece, not by length and sheet gauge */
+const NO_LEN = ['Tube', 'Frame', 'Fitting', 'Basket', 'Fish plate', 'Bracket', 'Plate', 'Stand'];
+const SIZES = {
+  'Tray': ['100x50', '150x50', '200x50', '300x50', '100x100', '150x100', '200x100', '300x100', '400x100', '500x100', '600x100', '600x50'],
+  'Cover': ['100', '150', '200', '300', '400', '450', '500', '600'],
+  'Trunking': ['50x50', '100x50', '150x50', '200x50', '300x50', '100x100', '150x100', '200x100', '300x100', '400x100', '200x200'],
+  'Ladder': ['200x100', '300x100', '400x100', '450x100', '500x100', '600x100', '750x100', '900x100', '900x130', '1200x100'],
+  'PFO': ['100x50', '300x50', '400x100'],
+  'Channel': ['41x41', '41x21'],
+  'Angle': ['40x40', '50x50', '75x75'],
+  'Cantilever': ['100x50']
+};
+const LENGTHS = ['3000', '2440', '2000'];
+const GAUGES = ['1.5', '2', '2.5', '3'];
+const CUSTOMERS = ['KSC', 'ISP', 'BEICO', 'FOLADRIYAD', 'UTC', 'OSOS', 'ANWER', 'BMI', 'SILVER', 'AL AMAL', 'TECHNOLOGY', 'DAR METAL'];
+const SPECS = ['65', '80', '85', '90'];
+
+const TX = {
+  en: { title: 'Jig Sheet', setupTitle: 'Start of shift', shift: 'Shift', day: 'Day', night: 'Night', supName: 'Supervisor name',
+        startBtn: 'Start', thisShift: 'This shift', jigs: 'Jigs', totalKg: 'Total', changeShift: 'Change shift / name',
+        closeShift: 'End of shift: ash and dryer', newJig: 'New jig', editJig: 'Edit jig', addItem: '+ Add another item to this jig',
+        weight: 'Weight of the jig (kg)', spec: 'Required coating', readings: 'Thickness readings (µm)', flags: 'Mark if it applies',
+        cancel: 'Cancel', save: 'Save jig', voidBtn: 'Delete this jig', closeTitle: 'End of shift', ash: 'Ash removed this shift (kg)',
+        dryer: 'Did the dryer run normally this shift?', yes: 'Yes', noDown: 'No, it broke down', dryerHrs: 'Hours down', saveClose: 'Save',
+        repeat: 'Repeat last', newBtn: '+ New jig', item: 'Item', remove: 'Remove', product: 'Product', size: 'Size', length: 'Length (mm)',
+        gauge: 'Sheet thickness (mm)', customer: 'Customer', qty: 'Quantity', each: 'Each', other: 'Other', typeHere: 'Type here',
+        empty: 'No jigs yet. Press "+ New jig" for each jig.', needShift: 'Choose Day or Night.', needName: 'Write your name.',
+        needProduct: 'Choose the product for every item.', needKg: 'Write the weight (kg).', badKg: 'Check the weight — {v} kg is not usual.',
+        badRd: 'Check the reading {v} µm.', noRd: 'No readings were written. Save without readings?', saved: 'Saved ✓',
+        saveErr: 'Not saved — check the internet and try again.', denied: 'Not allowed — tell the lab engineer.', queued: 'No internet — kept on this phone; it will be sent when the internet is back. Keep this page open.', closed: 'End of shift saved ✓', editHint: 'can be edited for 15 minutes',
+        voidQ: 'Delete this jig?', dateFor: 'Sheet date: {d}', nightNote: 'night shift that started {d}', trialNote: 'Trial week — these entries are for practice and are not counted.',
+        needDryer: 'Answer the dryer question.', hdr: '{d} · {s} · {n}', voided: 'deleted',
+        row: 'Row', addRow: '+ Add a row to this jig (another customer or weight)', addSize: '+ Another size in this row (same weight)',
+        size2: 'Size', rowKg: 'Weight of this row (kg)', rowKgHint: 'Leave empty if it was weighed together with the row above.',
+        dip: 'Total time taken (min) — if measured', change: 'Change', tapChange: 'Tap any of them to change it.', needCust: 'Choose the customer for every row.',
+        kettle: 'Kettle level (cm)', kBefore: 'Before adding zinc', kAfter: 'After adding zinc (only if zinc was added)',
+        opening: 'Opening level', closing: 'Closing level', kHint: 'Kept on this phone and sent with "End of shift".',
+        noKettle: 'The kettle levels are not written. Save anyway?', kettleLine: 'Kettle {v}', rowsN: '{n} rows' },
+  ar: { title: 'ورقة الجيقات', setupTitle: 'بداية المناوبة', shift: 'المناوبة', day: 'نهار', night: 'ليل', supName: 'اسم المشرف',
+        startBtn: 'ابدأ', thisShift: 'هذه المناوبة', jigs: 'الجيقات', totalKg: 'المجموع', changeShift: 'تغيير المناوبة / الاسم',
+        closeShift: 'نهاية المناوبة: الرماد والمجفف', newJig: 'جيق جديد', editJig: 'تعديل جيق', addItem: '+ أضف صنفاً آخر لنفس الجيق',
+        weight: 'وزن الجيق (كجم)', spec: 'السماكة المطلوبة', readings: 'قراءات السماكة (µm)', flags: 'علّم إن وُجد',
+        cancel: 'إلغاء', save: 'حفظ الجيق', voidBtn: 'حذف هذا الجيق', closeTitle: 'نهاية المناوبة', ash: 'الرماد المسحوب في المناوبة (كجم)',
+        dryer: 'هل عمل المجفف (الدراير) طبيعياً في هذه المناوبة؟', yes: 'نعم', noDown: 'لا، تعطّل', dryerHrs: 'ساعات العطل', saveClose: 'حفظ',
+        repeat: 'كرّر الأخير', newBtn: '+ جيق جديد', item: 'صنف', remove: 'إزالة', product: 'المنتج', size: 'المقاس', length: 'الطول (مم)',
+        gauge: 'سماكة الصاج (مم)', customer: 'العميل', qty: 'العدد', each: 'Each', other: 'آخر', typeHere: 'اكتب هنا',
+        empty: 'لا توجد جيقات بعد. اضغط «+ جيق جديد» لكل جيق.', needShift: 'اختر نهار أو ليل.', needName: 'اكتب اسمك.',
+        needProduct: 'اختر المنتج لكل صنف.', needKg: 'اكتب الوزن (كجم).', badKg: 'تأكد من الوزن — {v} كجم غير معتاد.',
+        badRd: 'تأكد من القراءة {v} µm.', noRd: 'لم تُكتب قراءات. حفظ بدون قراءات؟', saved: 'تم الحفظ ✓',
+        saveErr: 'لم يُحفظ — تأكد من الإنترنت وحاول مرة أخرى.', denied: 'غير مسموح — أبلغ مهندس المختبر.', queued: 'لا يوجد إنترنت — حُفظ في الجوال وسيُرسل عند عودة الإنترنت. أبقِ الصفحة مفتوحة.', closed: 'تم حفظ نهاية المناوبة ✓', editHint: 'يمكن تعديله خلال 15 دقيقة',
+        voidQ: 'حذف هذا الجيق؟', dateFor: 'تاريخ الورقة: {d}', nightNote: 'مناوبة ليل بدأت {d}', trialNote: 'أسبوع تجربة — هذه الإدخالات للتدريب ولا تُحسب.',
+        needDryer: 'أجب عن سؤال المجفف.', hdr: '{d} · {s} · {n}', voided: 'محذوف',
+        row: 'سطر', addRow: '+ أضف سطراً لنفس الجيق (عميل آخر أو وزن آخر)', addSize: '+ مقاس آخر في نفس السطر (نفس الوزن)',
+        size2: 'مقاس', rowKg: 'وزن هذا السطر (كجم)', rowKgHint: 'اتركه فارغاً إذا وُزن مع السطر الذي فوقه.',
+        dip: 'الوقت الكلي (دقيقة) — إن قيس', change: 'تغيير', tapChange: 'اضغط على أي واحد لتغييره.', needCust: 'اختر العميل لكل سطر.',
+        kettle: 'مستوى حوض الزنك (سم)', kBefore: 'قبل إضافة الزنك', kAfter: 'بعد إضافة الزنك (فقط إذا أُضيف زنك)',
+        opening: 'مستوى البداية', closing: 'مستوى النهاية', kHint: 'يُحفظ في الجوال ويُرسل مع «نهاية المناوبة».',
+        noKettle: 'لم تُكتب مستويات الحوض. حفظ على أي حال؟', kettleLine: 'الحوض {v}', rowsN: '{n} أسطر' }
+};
+
+let lang = localStorage.getItem('kgc-shift-lang') || 'en';
+const S = JSON.parse(localStorage.getItem('kgc-shift') || '{}');   // { shift, sup }
+const tok = localStorage.getItem('kgc-shift-tok') || (function () {
+  const v = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  localStorage.setItem('kgc-shift-tok', v); return v;
+})();
+let jigs = {}, editingId = null, form = null, closeDraft = { dryer: null }, ref = null;
+
+const $ = id => document.getElementById(id);
+const tr = (k, v) => String((TX[lang] || TX.en)[k] || TX.en[k] || k).replace(/\{(\w+)\}/g, (_, n) => v && v[n] != null ? v[n] : '');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = d => d.toLocaleDateString('en-CA');
+
+/** The sheet's date: a night shift opened after midnight belongs to the day it started. */
+function sheetDate(shift) {
+  const d = new Date();
+  if (shift === 'N' && d.getHours() < 12) d.setDate(d.getDate() - 1);
+  return ymd(d);
+}
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  document.title = tr('title') + ' — KGC';
+  renderSetup(); renderList(); if (form) renderForm();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; localStorage.setItem('kgc-shift-lang', lang); applyLang(); });
+
+/* ---------------- setup ---------------- */
+function renderSetup() {
+  $('sup').value = $('sup').value || S.sup || '';
+  document.querySelectorAll('[data-shift]').forEach(b => b.classList.toggle('on', b.dataset.shift === S.shift));
+  $('date-hint').textContent = S.shift ? tr('dateFor', { d: sheetDate(S.shift) }) : '';
+}
+document.querySelectorAll('[data-shift]').forEach(b => b.onclick = () => { S.shift = b.dataset.shift; renderSetup(); });
+$('start').onclick = function () {
+  S.sup = $('sup').value.trim();
+  const m = $('setup-msg');
+  if (!S.shift) { m.className = 'msg err'; m.textContent = tr('needShift'); return; }
+  if (!S.sup) { m.className = 'msg err'; m.textContent = tr('needName'); return; }
+  m.className = 'msg';
+  S.date = sheetDate(S.shift);
+  localStorage.setItem('kgc-shift', JSON.stringify(S));
+  openSheet();
+};
+$('change-shift').onclick = () => { $('sheet').hidden = true; $('bar').hidden = true; $('setup').hidden = false; renderSetup(); };
+
+/* ---------------- the sheet ---------------- */
+function openSheet() {
+  // a page left open from a previous day starts the new day's sheet
+  if (S.date !== sheetDate(S.shift)) S.date = sheetDate(S.shift);
+  $('setup').hidden = true; $('form').hidden = true; $('fbar').hidden = true; $('close').hidden = true;
+  $('sheet').hidden = false; $('bar').hidden = false;
+  $('trial').hidden = S.date >= OFFICIAL_FROM;
+  if (ref) ref.off();
+  ref = db.ref('shift_jigs/' + S.date);
+  ref.on('value', s => { jigs = s.val() || {}; renderList(); }, () => {});
+  renderList(); renderKettle();
+}
+
+function mine() {
+  return Object.keys(jigs).map(k => Object.assign({ id: k }, jigs[k]))
+    .filter(j => j.shift === S.shift).sort((a, b) => a.ts - b.ts);
+}
+function canEdit(j) { return j.tok === tok && Date.now() - j.ts < EDIT_MS; }
+/** A jig as rows; records saved before rows existed had one weight for all their lines. */
+function rowsOf(j) {
+  if (j.rows) return j.rows.map(r => Object.assign({ items: [], r: [] }, r, { items: r.items || [], r: r.r || [] }));
+  const L = j.lines || [];
+  return [{ items: L.map(l => ({ prod: l.prod, size: l.size, len: l.len, gauge: l.gauge, qty: l.qty })), cust: (L[0] || {}).cust || '',
+            kg: j.kg, spec: j.spec, r: j.r || [], reactive: !!j.reactive, repass: !!j.repass }];
+}
+function itemText(l) {
+  return [l.prod, l.size, l.len, l.gauge ? l.gauge + 'mm' : '', l.qty ? '× ' + l.qty : ''].filter(Boolean).join(' ');
+}
+function renderList() {
+  if (!S.shift || !$('list')) return;
+  $('sheet-title').textContent = S.date + ' · ' + tr(S.shift === 'N' ? 'night' : 'day');
+  $('hdr-sub').textContent = S.sup ? tr('hdr', { d: S.date || '', s: tr(S.shift === 'N' ? 'night' : 'day'), n: S.sup }) : '';
+  const L = mine();
+  const live = L.filter(j => !j.void);
+  $('tot-n').textContent = live.length;
+  $('tot-kg').textContent = live.reduce((a, j) => a + (+j.kg || 0), 0).toLocaleString('en-US');
+  $('list').innerHTML = L.length ? L.map((j, i) => {
+    const R = rowsOf(j);
+    return '<div class="jig' + (j.void ? ' void' : '') + '"><span class="n">' + (i + 1) + '</span><div class="b">' +
+      R.map(r => '<div class="rw"><div class="t">' + esc(r.items.map(itemText).join(' + ')) + (r.cust ? ' · ' + esc(r.cust) : '') + '</div>' +
+        '<div class="s ltr">' + (R.length > 1 && r.kg ? '<span class="kg2">' + Number(r.kg).toLocaleString('en-US') + ' kg</span> · ' : '') +
+        esc(r.r.filter(Boolean).join(' / ')) + (r.r.length ? ' µm' : '') +
+        (r.reactive ? '<span class="tag r">Reactive</span>' : '') + (r.repass ? '<span class="tag p">Re-pass</span>' : '') + '</div></div>').join('') +
+      '<div class="s">' + (j.dip ? '<bdi>' + esc(j.dip) + ' min</bdi>' : '') + (j.void ? ' — ' + esc(tr('voided')) : '') + '</div>' +
+      (!j.void && canEdit(j) ? '<button type="button" class="edit" data-edit="' + j.id + '">✎ ' + esc(tr('editHint')) + '</button>' : '') +
+    '</div><span class="kg ltr">' + Number(j.kg || 0).toLocaleString('en-US') + ' kg</span></div>';
+  }).join('') : '<p class="hint">' + esc(tr('empty')) + '</p>';
+  $('list').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => startForm(jigs[b.dataset.edit], b.dataset.edit));
+  $('repeat').disabled = !live.length;
+}
+
+/* ---------------- one jig ---------------- */
+function blankItem(prev) {
+  return prev ? { prod: prev.prod, size: prev.size, len: prev.len, gauge: prev.gauge, qty: '' } : { prod: '', size: '', len: '3000', gauge: '', qty: '' };
+}
+function blankRow(prev) {
+  return prev ? { items: [blankItem(prev.items[prev.items.length - 1])], cust: prev.cust, kg: '', spec: prev.spec || '65', r: [], reactive: false, repass: false }
+              : { items: [blankItem()], cust: '', kg: '', spec: '65', r: [], reactive: false, repass: false };
+}
+
+function startForm(j, id) {
+  editingId = id || null;
+  if (j) {
+    const R = JSON.parse(JSON.stringify(rowsOf(j)));
+    // "repeat last" keeps what was hung on the jig, not the weights, readings or marks
+    if (!id) R.forEach(r => { r.kg = ''; r.r = []; r.reactive = false; r.repass = false; r.items.forEach(l => { l.qty = ''; }); });
+    form = { rows: R, dip: id && j.dip ? String(j.dip) : '' };
+  } else form = { rows: [blankRow()], dip: '' };
+  $('sheet').hidden = true; $('bar').hidden = true; $('form').hidden = false; $('fbar').hidden = false;
+  $('form-title').textContent = tr(id ? 'editJig' : 'newJig');
+  $('void').hidden = !id;
+  $('form-msg').className = 'msg';
+  renderForm();
+  window.scrollTo(0, 0);
+}
+
+/* A row of choices. Once one is picked it folds to that choice and a "Change"
+   button, so a filled row takes a few lines on the phone instead of a screen. */
+function chipRow(key, path, obj, values, allowOther, label, grid) {
+  const cur = obj[key] || '';
+  const isOther = cur && values.indexOf(cur) === -1;
+  const open = !cur || obj['_x_' + key] || obj['_o_' + key];
+  const at = ' data-k="' + key + '" data-p="' + path + '"';
+  if (!open) return '<div class="fl"><div class="lbl">' + esc(label) + '</div><button type="button" class="chip on"' + at + ' data-open="1"><bdi>' + esc(cur) + '</bdi></button>' +
+    '<button type="button" class="chip ch"' + at + ' data-open="1">' + esc(tr('change')) + '</button></div>';
+  return '<div class="lbl">' + esc(label) + '</div><div class="chips' + (grid ? ' ' + (grid === 3 ? 'grid3' : 'grid') : '') + '">' + values.map(v => '<button type="button" class="chip' + (v === cur ? ' on' : '') + '"' + at + ' data-v="' + esc(v) + '">' + esc(v) + '</button>').join('') +
+    (allowOther ? '<button type="button" class="chip' + (isOther || obj['_o_' + key] ? ' on' : '') + '"' + at + ' data-other="1">' + esc(tr('other')) + '</button>' : '') + '</div>' +
+    (allowOther && (isOther || obj['_o_' + key]) ? '<input class="f" style="margin-top:8px" data-ok="' + key + '" data-p="' + path + '" placeholder="' + esc(tr('typeHere')) + '" value="' + esc(isOther ? cur : '') + '">' : '');
+}
+/** "r" = row r, "r.i" = item i of row r */
+function at(path) { const p = path.split('.').map(Number); const r = form.rows[p[0]]; return p.length > 1 ? r.items[p[1]] : r; }
+
+/* Once product, size, length and gauge are all picked the item folds to one
+   line of chips; tapping any of them opens just that choice again. */
+const KEYS = pieces => pieces ? ['prod', 'size'] : ['prod', 'size', 'len', 'gauge'];
+function folded(l, pieces) { return KEYS(pieces).every(k => l[k] && !l['_x_' + k] && !l['_o_' + k]); }
+function foldedHTML(l, p, pieces) {
+  return '<div class="lbl">' + esc(tr('product')) + ' · ' + esc(tr('size')) + '</div><div class="chips fold">' +
+    KEYS(pieces).map(k => '<button type="button" class="chip on" data-k="' + k + '" data-p="' + p + '" data-open="1"><bdi>' + esc(l[k] + (k === 'gauge' ? ' mm' : '')) + '</bdi></button>').join('') +
+    '</div><p class="hint">' + esc(tr('tapChange')) + '</p>';
+}
+function itemHTML(l, ri, ii, n) {
+  const p = ri + '.' + ii, pieces = NO_LEN.indexOf(l.prod) !== -1;
+  return '<div class="item">' +
+    (n > 1 ? '<div class="hd"><span>' + esc(tr('size2')) + ' ' + (ii + 1) + '</span><button type="button" data-rmi="' + p + '">' + esc(tr('remove')) + '</button></div>' : '') +
+    (folded(l, pieces) ? foldedHTML(l, p, pieces) :
+    chipRow('prod', p, l, PRODUCTS, true, tr('product')) +
+    (l.prod ? chipRow('size', p, l, SIZES[l.prod] || [], true, tr('size')) : '') +
+    (l.prod && !pieces ? chipRow('len', p, l, LENGTHS, true, tr('length'), true) : '') +
+    (l.prod && !pieces ? chipRow('gauge', p, l, GAUGES, true, tr('gauge'), true) : '')) +
+    (l.prod ? '<div class="lbl">' + esc(tr('qty')) + '</div><div class="row"><input class="f ltr" inputmode="numeric" enterkeyhint="next" data-qty="' + p + '" value="' + esc(l.qty === 'Each' ? '' : l.qty) + '"><button type="button" class="chip' + (l.qty === 'Each' ? ' on' : '') + '" data-each="' + p + '" style="flex:0 0 auto">' + esc(tr('each')) + '</button></div>' : '') +
+  '</div>';
+}
+
+function rowHTML(r, ri) {
+  const n = form.rows.length;
+  return '<div class="rowc">' +
+    (n > 1 ? '<div class="hd"><span>' + esc(tr('row')) + ' ' + (ri + 1) + '</span><button type="button" data-rmr="' + ri + '">' + esc(tr('remove')) + '</button></div>' : '') +
+    r.items.map((l, ii) => itemHTML(l, ri, ii, r.items.length)).join('') +
+    '<button type="button" class="btn ghost" data-addi="' + ri + '">' + esc(tr('addSize')) + '</button>' +
+    chipRow('cust', String(ri), r, CUSTOMERS, true, tr('customer'), 3) +
+    '<div class="lbl">' + esc(tr(n > 1 ? 'rowKg' : 'weight')) + '</div><input class="f ltr" enterkeyhint="next" data-kg="' + ri + '" inputmode="decimal" value="' + esc(r.kg) + '">' +
+    (n > 1 && ri > 0 ? '<p class="hint">' + esc(tr('rowKgHint')) + '</p>' : '') +
+    '<div class="lbl">' + esc(tr('spec')) + '</div><div class="chips grid">' + SPECS.map(v => '<button type="button" class="chip' + (v === r.spec ? ' on' : '') + '" data-spec="' + ri + '" data-v="' + v + '"><bdi>' + v + ' µm</bdi></button>').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('readings')) + '</div><div class="rd">' + [0, 1, 2, 3, 4].map(k => '<input class="f ltr" inputmode="numeric" enterkeyhint="next" maxlength="3" data-rd="' + ri + '" data-n="' + k + '" value="' + esc(r.r[k] || '') + '">').join('') + '</div>' +
+    '<div class="lbl">' + esc(tr('flags')) + '</div><div class="tog"><button type="button" class="chip r' + (r.reactive ? ' on' : '') + '" data-flag="reactive" data-i="' + ri + '">Reactive</button>' +
+      '<button type="button" class="chip p' + (r.repass ? ' on' : '') + '" data-flag="repass" data-i="' + ri + '">Re-pass</button></div>' +
+  '</div>';
+}
+
+let justFolded = null;
+/** Move to the next box of the form, or close the keyboard after the last one. */
+function nextField(inp) {
+  const all = Array.from($('form').querySelectorAll('input'));
+  const n = all[all.indexOf(inp) + 1];
+  if (n) { n.focus(); if (n.select) n.select(); } else inp.blur();
+}
+function renderForm() {
+  const box = $('rows');
+  box.innerHTML = form.rows.map(rowHTML).join('');
+  $('dip').value = form.dip;
+
+  box.querySelectorAll('[data-k]').forEach(b => b.onclick = function () {
+    const o = at(b.dataset.p), k = b.dataset.k;
+    if (b.dataset.open) { o['_x_' + k] = true; }
+    else if (b.dataset.other) { o[k] = ''; o['_o_' + k] = true; delete o['_x_' + k]; }
+    else { o[k] = b.dataset.v; delete o['_o_' + k]; delete o['_x_' + k]; if (k === 'prod') { o.size = ''; delete o._x_size; } }
+    if (!b.dataset.open && b.dataset.p.indexOf('.') !== -1 && folded(o, NO_LEN.indexOf(o.prod) !== -1)) justFolded = b.dataset.p;
+    renderForm();
+    if (b.dataset.other) { const inp = box.querySelector('[data-ok="' + k + '"][data-p="' + b.dataset.p + '"]'); if (inp) inp.focus(); }
+  });
+  box.querySelectorAll('[data-ok]').forEach(inp => inp.oninput = () => { at(inp.dataset.p)[inp.dataset.ok] = inp.value.trim(); });
+  box.querySelectorAll('[data-qty]').forEach(inp => inp.oninput = () => { at(inp.dataset.qty).qty = inp.value.trim(); });
+  box.querySelectorAll('[data-each]').forEach(b => b.onclick = () => { const l = at(b.dataset.each); l.qty = l.qty === 'Each' ? '' : 'Each'; renderForm(); });
+  box.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { const p = b.dataset.rmi.split('.').map(Number); form.rows[p[0]].items.splice(p[1], 1); renderForm(); });
+  box.querySelectorAll('[data-rmr]').forEach(b => b.onclick = () => { form.rows.splice(+b.dataset.rmr, 1); renderForm(); });
+  box.querySelectorAll('[data-addi]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.addi]; r.items.push(blankItem(r.items[r.items.length - 1])); renderForm(); });
+  box.querySelectorAll('[data-kg]').forEach(inp => inp.oninput = () => { form.rows[+inp.dataset.kg].kg = inp.value.replace(/[^\d.]/g, ''); });
+  box.querySelectorAll('[data-rd]').forEach(inp => inp.oninput = () => {
+    const v = inp.value.replace(/[^\d]/g, '');
+    form.rows[+inp.dataset.rd].r[+inp.dataset.n] = v;
+    // readings are 25–199 µm: one starting 1 or 2 has three digits, any other two — then go to the next box
+    if (v.length >= (/^[12]/.test(v) ? 3 : 2)) nextField(inp);
+  });
+  box.querySelectorAll('input').forEach(inp => inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); nextField(inp); } });
+  if (justFolded) { const q = box.querySelector('[data-qty="' + justFolded + '"]'); justFolded = null; if (q && !q.value) q.focus(); }
+  box.querySelectorAll('[data-spec]').forEach(b => b.onclick = () => { form.rows[+b.dataset.spec].spec = b.dataset.v; renderForm(); });
+  box.querySelectorAll('[data-flag]').forEach(b => b.onclick = () => { const r = form.rows[+b.dataset.i]; r[b.dataset.flag] = !r[b.dataset.flag]; renderForm(); });
+}
+$('dip').oninput = () => { form.dip = $('dip').value.replace(/[^\d.]/g, ''); };
+$('add-row').onclick = () => {
+  form.rows.push(blankRow(form.rows[form.rows.length - 1])); renderForm();
+  const all = $('rows').querySelectorAll('.rowc'); all[all.length - 1].scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('cancel').onclick = () => { form = null; openSheet(); };
+$('new').onclick = () => startForm(null);
+$('repeat').onclick = () => { const live = mine().filter(j => !j.void); if (live.length) startForm(live[live.length - 1]); };
+
+function formError(msg) { const m = $('form-msg'); m.className = 'msg err'; m.textContent = msg; m.scrollIntoView({ block: 'center' }); }
+
+$('save').onclick = function () {
+  if (form.rows.some(r => !r.items.length || r.items.some(l => !l.prod))) return formError(tr('needProduct'));
+  if (form.rows.some(r => !r.cust)) return formError(tr('needCust'));
+  const rows = form.rows.map(r => {
+    const pieces = l => NO_LEN.indexOf(l.prod) !== -1;
+    return { items: r.items.map(l => ({ prod: l.prod, size: l.size || '', len: pieces(l) ? '' : (l.len || ''), gauge: pieces(l) ? '' : (l.gauge || ''), qty: l.qty || '' })),
+             cust: r.cust, kg: parseFloat(r.kg) || 0, spec: r.spec || '65',
+             r: (r.r || []).map(v => parseInt(v, 10)).filter(v => v > 0), reactive: !!r.reactive, repass: !!r.repass };
+  });
+  const kg = rows.reduce((a, r) => a + r.kg, 0);
+  if (!kg) return formError(tr('needKg'));
+  const big = rows.find(r => r.kg > 6000);
+  if (big && !confirm(tr('badKg', { v: big.kg }))) return;
+  const allR = [].concat.apply([], rows.map(r => r.r));
+  const odd = allR.find(v => v < 25 || v > 600);
+  if (odd && !confirm(tr('badRd', { v: odd }))) return;
+  if (!allR.length && !confirm(tr('noRd'))) return;
+  const rec = { ts: Date.now(), date: S.date, shift: S.shift, sup: S.sup, rows: rows, kg: kg, dip: parseFloat(form.dip) || null, tok: tok };
+  $('save').disabled = true;
+  const p = editingId ? db.ref('shift_jigs/' + S.date + '/' + editingId).set(Object.assign({}, rec, { ts: jigs[editingId].ts, edited: Date.now() }))
+                      : db.ref('shift_jigs/' + S.date).push(rec);
+  // without internet the database keeps the write on the phone and sends it later
+  let settled = false;
+  const slow = setTimeout(() => { if (!settled) { settled = true; form = null; openSheet(); flashOk(tr('queued')); $('save').disabled = false; } }, 8000);
+  p.then(() => { if (settled) return; settled = true; clearTimeout(slow); form = null; openSheet(); flashOk(tr('saved')); })
+   .catch(e => { clearTimeout(slow); settled = true; formError(tr(String(e && e.code || e).toUpperCase().indexOf('PERMISSION') !== -1 ? 'denied' : 'saveErr')); })
+   .then(() => { $('save').disabled = false; });
+};
+$('void').onclick = function () {
+  if (!editingId || !confirm(tr('voidQ'))) return;
+  const j = jigs[editingId];
+  db.ref('shift_jigs/' + S.date + '/' + editingId).set(Object.assign({}, j, { void: true, edited: Date.now() }))
+    .then(() => { form = null; openSheet(); }).catch(() => formError(tr('saveErr')));
+};
+
+function flashOk(text) {
+  const m = document.createElement('div'); m.className = 'msg ok'; m.textContent = text;
+  $('list').parentNode.insertBefore(m, $('list')); setTimeout(() => m.remove(), 2500);
+}
+
+/* ---------------- kettle level ----------------
+   Written through the shift on the phone (the opening level at the start,
+   the rest later) and sent once with the end of shift. */
+const kKey = () => 'kgc-kettle-' + S.date + '-' + S.shift;
+function kettleDraft() { try { return JSON.parse(localStorage.getItem(kKey()) || '{}'); } catch (e) { return {}; } }
+function renderKettle() { const k = kettleDraft(); document.querySelectorAll('[data-kt]').forEach(inp => { if (document.activeElement !== inp) inp.value = k[inp.dataset.kt] || ''; }); }
+document.querySelectorAll('[data-kt]').forEach(inp => inp.oninput = () => {
+  const k = kettleDraft(); k[inp.dataset.kt] = inp.value.replace(/[^\d.]/g, ''); localStorage.setItem(kKey(), JSON.stringify(k));
+});
+
+/* ---------------- end of shift ---------------- */
+$('close-open').onclick = function () {
+  $('sheet').hidden = true; $('bar').hidden = true; $('close').hidden = false;
+  closeDraft = { dryer: null }; $('ash').value = ''; $('dhrs').value = ''; $('dryer-hrs').hidden = true;
+  document.querySelectorAll('[data-dryer]').forEach(b => b.classList.remove('on'));
+  $('close-msg').className = 'msg';
+  renderKettle(); window.scrollTo(0, 0);
+};
+document.querySelectorAll('[data-dryer]').forEach(b => b.onclick = () => {
+  closeDraft.dryer = b.dataset.dryer;
+  document.querySelectorAll('[data-dryer]').forEach(x => x.classList.toggle('on', x === b));
+  $('dryer-hrs').hidden = closeDraft.dryer !== 'down';
+});
+$('close-cancel').onclick = openSheet;
+$('close-save').onclick = function () {
+  const m = $('close-msg');
+  if (!closeDraft.dryer) { m.className = 'msg err'; m.textContent = tr('needDryer'); return; }
+  const kd = kettleDraft(), kettle = {};
+  ['b1', 'b2', 'a1', 'a2'].forEach(k => { const v = parseFloat(kd[k]); if (v) kettle[k] = v; });
+  if (!kettle.b1 && !kettle.b2 && !confirm(tr('noKettle'))) return;
+  const rec = { ts: Date.now(), sup: S.sup, ash: parseFloat($('ash').value) || 0, dryer: closeDraft.dryer,
+                dryerHrs: closeDraft.dryer === 'down' ? (parseFloat($('dhrs').value) || null) : null,
+                kettle: Object.keys(kettle).length ? kettle : null, tok: tok };
+  db.ref('shift_close/' + S.date + '/' + S.shift).set(rec)
+    .then(() => { openSheet(); flashOk(tr('closed')); })
+    .catch(() => { m.className = 'msg err'; m.textContent = tr('saveErr'); });
+};
+
+applyLang();
+if (S.shift && S.sup) { S.date = sheetDate(S.shift); openSheet(); }
+setInterval(renderList, 60000);   // edit buttons expire after 15 minutes
+</script>
+</body>
+</html>
