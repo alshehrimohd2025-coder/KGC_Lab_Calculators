@@ -40,18 +40,28 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const num = v => { const n = Number(v); return isFinite(n) ? n : NaN; };
+  // an empty value is "not entered": Number(null) and Number('') are both 0
+  const opt = v => (v == null || String(v).trim() === '' ? NaN : num(v));
+  const readNum = id => opt((document.getElementById(id) || {}).value);
   const pad = n => (n < 10 ? '0' : '') + n;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s)) && s <= today();
   const canEdit = () => (typeof IS_EDITOR !== 'undefined' && IS_EDITOR) &&
                         (typeof IS_AUTHED !== 'undefined' && IS_AUTHED);
 
   /* ---------------- model ---------------- */
 
-  /** Sorted oldest→newest list of valid records. */
+  /** Sorted oldest→newest list of valid records: by the treatment date,
+      then by when it was logged (a treatment can be logged days later). */
   function list() {
+    const day = r => r.date || String(r.ts).slice(0, 10);
     return Object.keys(treatments).map(function (k) {
       const r = treatments[k] || {};
       return Object.assign({ _k: k }, r);
-    }).filter(r => r.ts).sort((a, b) => (a.ts < b.ts ? -1 : 1));
+    }).filter(r => r.ts).sort(function (a, b) {
+      if (day(a) !== day(b)) return day(a) < day(b) ? -1 : 1;
+      return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0;
+    });
   }
 
   /** Treatments that count toward the prediction model (outliers can be
@@ -155,6 +165,9 @@
             fieldHTML('px-l', t('perox.d.liters'), t('perox.d.litersHint'), '1', '') +
           '</div>' +
           '<div class="grid g3" style="margin-top:14px">' +
+            '<div class="field"><label for="px-date">' + esc(t('flux.d.date')) + '</label>' +
+              '<input type="date" id="px-date" class="fx-date-in" value="' + today() + '" max="' + today() + '">' +
+              '<p class="hint">' + esc(t('flux.d.dateHint')) + '</p></div>' +
             fieldHTML('px-pct', t('perox.d.pct'), '', '1', 35) +
           '</div>' +
           '<label class="fx-check"><input type="checkbox" id="px-excl"> ' + esc(t('perox.d.exclude')) + '</label>' +
@@ -174,12 +187,16 @@
       const perCell = r.excludeFromModel
         ? '<span class="fx-tag">' + esc(t('flux.d.logOnly')) + '</span>'
         : perFe;
+      const dateCell = canEdit()
+        ? '<input type="date" class="fx-date-edit" data-px-date="' + esc(r._k) + '" value="' + esc(r.date || '') +
+            '" max="' + today() + '" title="' + esc(t('flux.d.editDate')) + '" aria-label="' + esc(t('flux.d.editDate')) + '">'
+        : esc(r.date || '');
       return '<tr' + (r.excludeFromModel ? ' class="fx-excluded"' : '') + '>' +
-        '<td class="num">' + esc(r.date || '') + '</td>' +
+        '<td class="num">' + dateCell + '</td>' +
         '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="num">' + (isFinite(num(r.feBefore)) ? num(r.feBefore).toFixed(2) : '—') +
           ' → ' + (isFinite(num(r.feAfter)) ? num(r.feAfter).toFixed(2) : '—') + '</td>' +
-        '<td class="num">' + (isFinite(num(r.pct)) ? num(r.pct) + '%' : '—') + '</td>' +
+        '<td class="num">' + (opt(r.pct) > 0 ? opt(r.pct) + '%' : '—') + '</td>' +
         '<td class="num">' + perCell + '</td>' +
         '<td>' + esc(r.operator || '—') + '</td>' +
         '<td>' + esc(r.note || '') + '</td>' +
@@ -255,6 +272,10 @@
         const del = ev.target.closest('[data-px-del]');
         if (del) removeTreatment(del.getAttribute('data-px-del'));
       });
+      mount.addEventListener('change', function (ev) {
+        const inp = ev.target.closest('[data-px-date]');
+        if (inp) changeDate(inp.getAttribute('data-px-date'), inp);
+      });
     }
   }
 
@@ -268,10 +289,10 @@
 
   function saveTreatment() {
     if (!canEdit()) { flash(t('flux.d.needAuth'), true); return; }
-    const before = num((document.getElementById('px-b') || {}).value);
-    const after = num((document.getElementById('px-a') || {}).value);
-    const liters = num((document.getElementById('px-l') || {}).value);
-    const pct = num((document.getElementById('px-pct') || {}).value);
+    const before = readNum('px-b');
+    const after = readNum('px-a');
+    const liters = readNum('px-l');
+    const pct = readNum('px-pct');
     const op = ((document.getElementById('px-op') || {}).value || '').trim();
     const note = ((document.getElementById('px-note') || {}).value || '').trim();
     const excl = !!(document.getElementById('px-excl') || {}).checked;
@@ -280,11 +301,12 @@
       flash(t('perox.d.errRequired'), true); return;
     }
     if (after >= before) { flash(t('perox.d.errOrder'), true); return; }
+    const date = ((document.getElementById('px-date') || {}).value || today()).trim();
+    if (!isDay(date)) { flash(t('flux.d.errDate'), true); return; }
 
-    const dt = new Date();
     const rec = {
-      ts: dt.toISOString(),
-      date: dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()),
+      ts: new Date().toISOString(),   // when it was logged
+      date: date,                     // when the treatment was done
       feBefore: before, feAfter: after, liters: liters,
       pct: isFinite(pct) ? pct : null,
       excludeFromModel: excl,
@@ -293,6 +315,17 @@
     database.ref('peroxide_treatments').push(rec)
       .then(function () { flash(t('flux.d.saved', { id: rec.date })); })
       .catch(function (e) { flash(t('flux.d.failed') + ' ' + (e.message || ''), true); });
+  }
+
+  function changeDate(key, inp) {
+    if (!canEdit() || !treatments[key]) return;
+    const old = treatments[key].date || '';
+    const date = inp.value;
+    if (date === old) return;
+    if (!isDay(date)) { inp.value = old; flash(t('flux.d.errDate'), true); return; }
+    database.ref('peroxide_treatments/' + key + '/date').set(date)
+      .then(function () { flash(t('flux.d.dateChanged', { d: date })); })
+      .catch(function (e) { inp.value = old; flash(t('flux.d.failed') + ' ' + (e.message || ''), true); });
   }
 
   function removeTreatment(key) {

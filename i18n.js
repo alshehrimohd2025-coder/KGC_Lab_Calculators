@@ -324,6 +324,11 @@
       'flux.d.exclude': 'استبعاد من التوقّع (معالجة غير اعتيادية — مثل رفع pH من قيمة حمضية شديدة)',
       'flux.d.logOnly': 'للسجل فقط',
       'flux.d.excludedNote': 'منها {n} محفوظة للسجل فقط (غير محتسبة في التوقّع).',
+      'flux.d.date': 'تاريخ المعالجة',
+      'flux.d.dateHint': 'غيّره إذا كانت المعالجة في يوم سابق',
+      'flux.d.errDate': 'اختر تاريخاً صحيحاً لا يتجاوز اليوم.',
+      'flux.d.editDate': 'تعديل تاريخ هذه المعالجة',
+      'flux.d.dateChanged': 'تم تعديل التاريخ إلى {d}.',
 
       'perox.d.title': 'جرعة البيروكسيد — من واقع معالجاتك',
       'perox.d.sub': 'سجّل كل معالجة (كمية بيروكسيد 35% وقراءة الحديد قبل/بعد)، وتحسب الحاسبة متوسط اللترات اللازمة لكل خفض في الحديد وتقترح الكمية المتوقعة لأي هبوط مستهدف مستقبلاً.',
@@ -2079,6 +2084,11 @@
       'flux.d.exclude': 'Exclude from prediction (unusual treatment — e.g. raising pH from a strongly acidic value)',
       'flux.d.logOnly': 'log only',
       'flux.d.excludedNote': '{n} kept for the record only (not counted in the prediction).',
+      'flux.d.date': 'Treatment date',
+      'flux.d.dateHint': 'Change it if the treatment was on an earlier day',
+      'flux.d.errDate': 'Choose a valid date, no later than today.',
+      'flux.d.editDate': 'Edit this treatment’s date',
+      'flux.d.dateChanged': 'Date changed to {d}.',
 
       'perox.d.title': 'Peroxide dose — learned from your treatments',
       'perox.d.sub': 'Log each treatment (35% peroxide added, Fe reading before/after) and the tool averages all your operations to predict how many litres to prepare for any future Fe drop.',

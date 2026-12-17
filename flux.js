@@ -29,18 +29,30 @@
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   const num = v => { const n = Number(v); return isFinite(n) ? n : NaN; };
+  // an empty value is "not entered": Number(null) and Number('') are both 0
+  const opt = v => (v == null || String(v).trim() === '' ? NaN : num(v));
+  const readNum = id => opt((document.getElementById(id) || {}).value);
+  // flux Baumé is never 0 — older entries stored an empty box as 0
+  const baume = v => { const n = opt(v); return n > 0 ? n : NaN; };
   const pad = n => (n < 10 ? '0' : '') + n;
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const isDay = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(Date.parse(s)) && s <= today();
   const canEdit = () => (typeof IS_EDITOR !== 'undefined' && IS_EDITOR) &&
                         (typeof IS_AUTHED !== 'undefined' && IS_AUTHED);
 
   /* ---------------- model ---------------- */
 
-  /** Sorted oldest→newest list of valid records. */
+  /** Sorted oldest→newest list of valid records: by the treatment date,
+      then by when it was logged (a treatment can be logged days later). */
   function list() {
+    const day = r => r.date || String(r.ts).slice(0, 10);
     return Object.keys(treatments).map(function (k) {
       const r = treatments[k] || {};
       return Object.assign({ _k: k }, r);
-    }).filter(r => r.ts).sort((a, b) => (a.ts < b.ts ? -1 : 1));
+    }).filter(r => r.ts).sort(function (a, b) {
+      if (day(a) !== day(b)) return day(a) < day(b) ? -1 : 1;
+      return a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0;
+    });
   }
 
   /** Treatments that count toward the prediction model (outliers such as
@@ -69,7 +81,7 @@
     const min = Math.min.apply(null, per);
     const max = Math.max.apply(null, per);
     // average Baumé rise, informational only — model treatments only
-    const beRises = modelList().map(r => num(r.beAfter) - num(r.beBefore)).filter(v => isFinite(v) && v > 0);
+    const beRises = modelList().map(r => baume(r.beAfter) - baume(r.beBefore)).filter(v => isFinite(v) && v > 0);
     const beMean = beRises.length ? beRises.reduce((s, v) => s + v, 0) / beRises.length : NaN;
     const lastAfter = modelList().map(r => num(r.phAfter)).filter(isFinite).pop();
     const salt = list().reduce((s2, r) => s2 + (num(r.saltKg) || 0), 0);
@@ -149,6 +161,9 @@
             fieldHTML('fx-pct', t('flux.d.pct'), '', '1', 25) +
           '</div>' +
           '<div class="grid g3" style="margin-top:14px">' +
+            '<div class="field"><label for="fx-date">' + esc(t('flux.d.date')) + '</label>' +
+              '<input type="date" id="fx-date" class="fx-date-in" value="' + today() + '" max="' + today() + '">' +
+              '<p class="hint">' + esc(t('flux.d.dateHint')) + '</p></div>' +
             fieldHTML('fx-salt', t('flux.d.salt'), t('flux.d.saltHint'), '1', '') +
           '</div>' +
           '<label class="fx-check"><input type="checkbox" id="fx-excl"> ' + esc(t('flux.d.exclude')) + '</label>' +
@@ -165,13 +180,17 @@
     const rows = list().slice().reverse().map(function (r) {
       const d = num(r.phAfter) - num(r.phBefore);
       const perPh = (isFinite(d) && d >= 0.05 && num(r.liters) > 0) ? (num(r.liters) / d).toFixed(1) : '—';
-      const be = (isFinite(num(r.beBefore)) && isFinite(num(r.beAfter)))
-        ? (num(r.beBefore).toFixed(1) + ' → ' + num(r.beAfter).toFixed(1)) : '—';
+      const be = (isFinite(baume(r.beBefore)) && isFinite(baume(r.beAfter)))
+        ? (baume(r.beBefore).toFixed(1) + ' → ' + baume(r.beAfter).toFixed(1)) : '—';
       const perCell = r.excludeFromModel
         ? '<span class="fx-tag">' + esc(t('flux.d.logOnly')) + '</span>'
         : perPh;
+      const dateCell = canEdit()
+        ? '<input type="date" class="fx-date-edit" data-fx-date="' + esc(r._k) + '" value="' + esc(r.date || '') +
+            '" max="' + today() + '" title="' + esc(t('flux.d.editDate')) + '" aria-label="' + esc(t('flux.d.editDate')) + '">'
+        : esc(r.date || '');
       return '<tr' + (r.excludeFromModel ? ' class="fx-excluded"' : '') + '>' +
-        '<td class="num">' + esc(r.date || '') + '</td>' +
+        '<td class="num">' + dateCell + '</td>' +
         '<td class="num">' + (isFinite(num(r.liters)) ? num(r.liters).toLocaleString('en-US') : '—') + '</td>' +
         '<td class="num">' + (isFinite(num(r.phBefore)) ? num(r.phBefore).toFixed(2) : '—') +
           ' → ' + (isFinite(num(r.phAfter)) ? num(r.phAfter).toFixed(2) : '—') + '</td>' +
@@ -254,6 +273,10 @@
         const del = ev.target.closest('[data-fx-del]');
         if (del) removeTreatment(del.getAttribute('data-fx-del'));
       });
+      mount.addEventListener('change', function (ev) {
+        const inp = ev.target.closest('[data-fx-date]');
+        if (inp) changeDate(inp.getAttribute('data-fx-date'), inp);
+      });
     }
   }
 
@@ -267,26 +290,27 @@
 
   function saveTreatment() {
     if (!canEdit()) { flash(t('flux.d.needAuth'), true); return; }
-    const before = num((document.getElementById('fx-b') || {}).value);
-    const after = num((document.getElementById('fx-a') || {}).value);
-    const liters = num((document.getElementById('fx-l') || {}).value);
-    const beB = num((document.getElementById('fx-beb') || {}).value);
-    const beA = num((document.getElementById('fx-bea') || {}).value);
-    const pct = num((document.getElementById('fx-pct') || {}).value);
+    const before = readNum('fx-b');
+    const after = readNum('fx-a');
+    const liters = readNum('fx-l');
+    const beB = readNum('fx-beb');
+    const beA = readNum('fx-bea');
+    const pct = readNum('fx-pct');
     const op = ((document.getElementById('fx-op') || {}).value || '').trim();
     const note = ((document.getElementById('fx-note') || {}).value || '').trim();
     const excl = !!(document.getElementById('fx-excl') || {}).checked;
-    const saltKg = num((document.getElementById('fx-salt') || {}).value);
+    const saltKg = readNum('fx-salt');
 
     if (!isFinite(before) || !isFinite(after) || !isFinite(liters) || liters <= 0) {
       flash(t('flux.d.errRequired'), true); return;
     }
     if (after <= before) { flash(t('flux.d.errOrder'), true); return; }
+    const date = ((document.getElementById('fx-date') || {}).value || today()).trim();
+    if (!isDay(date)) { flash(t('flux.d.errDate'), true); return; }
 
-    const dt = new Date();
     const rec = {
-      ts: dt.toISOString(),
-      date: dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()),
+      ts: new Date().toISOString(),   // when it was logged
+      date: date,                     // when the treatment was done
       phBefore: before, phAfter: after, liters: liters,
       beBefore: isFinite(beB) ? beB : null,
       beAfter: isFinite(beA) ? beA : null,
@@ -298,6 +322,17 @@
     database.ref('flux_treatments').push(rec)
       .then(function () { flash(t('flux.d.saved', { id: rec.date })); })
       .catch(function (e) { flash(t('flux.d.failed') + ' ' + (e.message || ''), true); });
+  }
+
+  function changeDate(key, inp) {
+    if (!canEdit() || !treatments[key]) return;
+    const old = treatments[key].date || '';
+    const date = inp.value;
+    if (date === old) return;
+    if (!isDay(date)) { inp.value = old; flash(t('flux.d.errDate'), true); return; }
+    database.ref('flux_treatments/' + key + '/date').set(date)
+      .then(function () { flash(t('flux.d.dateChanged', { d: date })); })
+      .catch(function (e) { inp.value = old; flash(t('flux.d.failed') + ' ' + (e.message || ''), true); });
   }
 
   function removeTreatment(key) {
