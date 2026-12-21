@@ -81,7 +81,11 @@ Query the inbox for Status = جديد, oldest first, at most 40 per run. If more
    - Wait about 20 seconds between sends, and stop the page after 20 sends in one run: leave the rest for the next run
      and say so in Result.
 3. **Fit.** Skip it (تم التخطي, with the reason in Result) if it clearly does not fit:
-   - another discipline (for example civil or electrical only);
+   - another discipline (for example civil or electrical only). In scope for a chemical engineer, per the owner
+     (2026-12-21): process, production and operations, quality and QA/QC, safety and HSE, laboratory, water and
+     wastewater, environmental, and graduate or trainee engineering programs;
+   - posted more than 7 days before it reached the inbox, when the posting shows its date (the owner wants only
+     fresh postings);
    - more than 5 years of experience required as a hard requirement;
    - restricted to women or to non-Saudis;
    - an expired deadline;
