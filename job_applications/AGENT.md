@@ -110,7 +110,8 @@ Query the inbox for Status = جديد, oldest first, at most 40 per run. If more
 8. **No email in the posting** (a portal or link only):
    - log Status = Apply Manually and put the link in Job Link;
    - set the inbox item to قدّم يدوياً;
-   - Result: "السي في جاهز في Drive، قدّم من الرابط".
+   - Result: "السي في جاهز: <Drive view link> — قدّم من الرابط: <job link>", with both links written out in full,
+     so the owner can open the CV and the posting with one tap from his phone or from Chrome.
 9. **Send** with Gmail `send_message`:
    - To: the posting's address(es).
    - Subject: the one the posting asks for, else `Application for <Role> - Mohammed Alshehri`.
