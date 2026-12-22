@@ -52,7 +52,7 @@
       a.push(out(t(m.sep.kg != null ? 'fc.sepKg' : 'fc.sep', { g: fig(m.sep.gL, 2), p: fig(m.sep.share * 100), kg: fig(m.sep.kg, 1) })));
       if (m.sep.share < 0.1) a.push(out(esc(t('fc.notIron')), 'warn'));
     }
-    if (ph && ph.value > 5) a.push(out(t('fc.ph', { p: fig(ph.value, 2) }), 'warn'));
+    if (ph > 5) a.push(out(t('fc.ph', { p: fig(ph, 2) }), 'warn'));
 
     const b = [], d = C.dose(num('ml'), num('jar'), m.vol);
     if (v.ml !== '' && !m.vol) b.push(out(esc(t('fc.needLevel')), 'warn'));

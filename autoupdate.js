@@ -16,6 +16,7 @@
   let pending = false;
 
   const busy = () => {
+    if (window.KGCOutbox && KGCOutbox.waiting()) return true;      // a reload would lose what is not sent yet
     const a = document.activeElement;
     return a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable);
   };
@@ -37,6 +38,7 @@
     if (!busy()) { location.reload(); return; }
     pending = true;
   }
+  setInterval(() => { if (pending && !busy()) location.reload(); }, 20000);
   document.addEventListener('focusout', () => { if (pending) setTimeout(() => { if (!busy()) location.reload(); }, 800); });
 
   function check() {

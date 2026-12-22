@@ -24,6 +24,7 @@
   nothing older can be altered. The lab engineer can change anything.
   A night shift that runs past midnight stays on the date it started.
 -->
+<script src="outbox.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 <style>
@@ -201,6 +202,19 @@ firebase.initializeApp({
   appId: "1:880978608319:web:5a318377dd8149494640a"
 });
 const db = firebase.database();
+if (window.KGCOutbox) KGCOutbox.watch(db);
+
+/* Phones with an Arabic keyboard type ٠١٢ and the mark ٫. Every number box is
+   turned into plain digits as it is typed, before the box's own handler runs. */
+document.addEventListener('input', function (e) {
+  const el = e.target;
+  if (el.tagName !== 'INPUT' || !/^(decimal|numeric)$/.test(el.inputMode)) return;
+  const v = el.value.replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x0660).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 0x06F0).replace(/٫/g, '.').replace(/٬/g, '');
+  if (v === el.value) return;
+  const at = el.selectionStart;
+  el.value = v;
+  try { el.setSelectionRange(at, at); } catch (err) {}
+}, true);
 
 /* Entries before this date are a trial run and are not counted anywhere. */
 const OFFICIAL_FROM = '2027-01-01';
