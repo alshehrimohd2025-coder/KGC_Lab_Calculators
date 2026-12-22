@@ -389,11 +389,17 @@
 
   /* ---------------- forms ---------------- */
 
+  /** The readings that can be entered for a tank (the kettle's come from its analysis page). */
+  function fieldsOf(id) {
+    const tk = tankById(id);
+    return !tk || Number(id) === KETTLE ? [] : (tk.fields || []).filter(k => k !== 'time' && !(T.param(id, k) || {}).unavailable).concat(EXTRA[id] || []);
+  }
+
   function formHTML(id) {
     if (!form || !canEdit()) return '';
     const today = T.todayKey();
     if (form === 'read') {
-      const tk = tankById(id), ks = (tk.fields || []).filter(k => k !== 'time' && !(T.param(id, k) || {}).unavailable).concat(EXTRA[id] || []);
+      const ks = fieldsOf(id);
       return '<form class="tp-form" novalidate><div class="tp-fields">' + ks.map(function (k) {
         const last = window.KGCEntry && window.KGCEntry.lastReading(id, k), p = T.param(id, k), u = T.unit(id, k), cur = T.current(id, k);
         const was = last ? t('tp.was', { v: ltr(T.fmt(last.v, k, id)), d: T.ago(T.today() - Math.floor(last.d)) }) : TC.isReading(cur) ? t('tp.wasOnly', { v: ltr(T.fmt(cur, k, id)) }) : '';
@@ -697,5 +703,5 @@
   });
   T.onChange(() => { if (dlg && dlg.open) { draw('head'); draw('data'); } });
 
-  window.KGCProfile = { open: open, allowed: allowed, verdicts: verdicts, words: words, basis: basis, rangeText: rangeText, startCard: startCard };
+  window.KGCProfile = { open: open, allowed: allowed, verdicts: verdicts, words: words, basis: basis, rangeText: rangeText, fieldsOf: fieldsOf, startCard: startCard };
 })();

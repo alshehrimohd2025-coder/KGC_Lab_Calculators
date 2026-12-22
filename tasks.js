@@ -620,6 +620,7 @@
         if (!task || !form) return;
         const vals = readFields(form, 'rd');
         if (!Object.keys(vals).length) { flash(form, t('tk.e.empty'), true); return; }
+        if (window.KGCEntry && !window.KGCEntry.confirmReadings(task.tankId, vals)) return;
         const note = (form.querySelector('[data-note]') || {}).value || '';
         if (task.form === 'after' && window.KGCActions) {
           window.KGCActions.addAfter(task.cardKey, vals, note.trim());

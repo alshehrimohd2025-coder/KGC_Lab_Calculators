@@ -637,6 +637,7 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
     <span class="navtoggle-now" id="navtoggle-now"></span>
   </button>
+  <button type="button" class="cmd-open cmd-phone" data-cmd-open aria-label="بحث أو إدخال قراءة" data-i18n-aria="cmd.open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
   <div class="wrap" id="navlist">
       <div class="nav-brand"><span class="experience-monogram" aria-hidden="true">KGC</span><div><span data-i18n="nav.brand">مختبر الجلفنة</span><small data-i18n="experience.navSub">التشغيل · المختبر · الجودة</small></div></div>
       <div class="navgroup">
@@ -917,7 +918,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 <div class="experience-toolbar">
   <div class="experience-location"><span class="experience-wordmark" aria-hidden="true">KGC<span></span></span><span data-i18n="experience.workspace">منظومة تشغيل الجلفنة</span><span class="experience-separator" aria-hidden="true">/</span><span id="experience-page-group"></span></div>
-  <div class="experience-tools"><div class="syncbar wait" id="syncbar" role="status"><span class="dot" aria-hidden="true"></span><span id="syncmsg" data-i18n="sync.connecting">جارٍ الاتصال…</span></div><time id="experience-date"></time><span class="experience-role" id="experience-role"></span><button type="button" class="experience-theme" id="experience-theme" data-i18n-title="experience.theme" aria-label="المظهر" data-i18n-aria="experience.theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg></button></div>
+  <div class="experience-tools"><button type="button" class="cmd-open" data-cmd-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span data-i18n="cmd.open">بحث أو إدخال قراءة</span><kbd dir="ltr">Ctrl K</kbd></button><div class="syncbar wait" id="syncbar" role="status"><span class="dot" aria-hidden="true"></span><span id="syncmsg" data-i18n="sync.connecting">جارٍ الاتصال…</span></div><time id="experience-date"></time><span class="experience-role" id="experience-role"></span><button type="button" class="experience-theme" id="experience-theme" data-i18n-title="experience.theme" aria-label="المظهر" data-i18n-aria="experience.theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 14a8.5 8.5 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg></button></div>
 </div>
 <header class="masthead" id="experience-main" tabindex="-1">
   <div class="wrap">
@@ -1244,6 +1245,9 @@ document.addEventListener('DOMContentLoaded', function () {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
     <span data-i18n="tanks.viewonly">عرض فقط — القراءات تتحدّث مباشرة من المختبر</span>
   </div>
+
+  <!-- the whole line at a glance (linemap.js) -->
+  <div id="line-map"></div>
 
   <!-- Tanks Cards View -->
   <div class="rg-key">
@@ -2536,6 +2540,7 @@ html:not(.authed) .spec-view-note{display:block}
     <div class="sechead lead-dup"><span class="secnum">١</span><h2 class="sectitle" data-i18n="tk.title">مهامي اليوم</h2></div>
     <p class="secsub lead-dup" data-i18n="tk.sub">أعمال المختبر التي تحتاج متابعة اليوم، مرتبة حسب الأولوية. افتح المهمة وأدخل نتيجتها مباشرة، أو أجّلها مع ذكر السبب.</p>
     <div id="dryer-ask"></div>
+    <div id="early-warning"></div>
     <div id="tasks-body"></div>
   </section>
 </div>
@@ -2596,6 +2601,8 @@ html:not(.authed) .spec-view-note{display:block}
 <script src="manager_flux.js?v=20261217095352"></script>
 <script src="tankdata.js"></script>
 <script src="tankprofile.js"></script>
+<script src="linemap.js"></script>
+<script src="palette.js"></script>
 <script src="experience.js?v=20261217095352"></script>
 <script src="sections.js?v=20261217095352"></script>
 </body>

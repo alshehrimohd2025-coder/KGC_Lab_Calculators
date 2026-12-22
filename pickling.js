@@ -761,6 +761,9 @@
     const notes = val('pk-notes');
     const entered = Object.keys(nums).filter(k => isFinite(nums[k]));
     if (!entered.length && !notes) { msgLog(t('pk.errEmpty'), true); return; }
+    const typed = {};
+    entered.filter(k => k !== 'sludge').forEach(k => { typed[k] = nums[k]; });
+    if (window.KGCEntry && !window.KGCEntry.confirmReadings(id, typed)) return;
 
     const base = 'readings_log/' + id + '_' + date + '/';
     const updates = { };

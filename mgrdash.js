@@ -128,7 +128,7 @@
      stored at mgr_settings/show and applies on the manager's screen at once.
      The engineer still sees hidden blocks, dimmed and labelled, so the page
      can be checked without switching views. */
-  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'jigs', 'diagAcid', 'profile'];
+  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'jigs', 'diagAcid', 'linemap', 'profile'];
   /* the acid tanks' automatic messages and the tank profiles start hidden from
      the manager and appear only once switched on; every other block starts
      visible */
