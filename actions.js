@@ -453,6 +453,7 @@
       if (!draft.reason.trim()) { flash(box, t('ac.e.reason'), true); return; }
       if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(draft.at || '')) { flash(box, t('ac.e.at'), true); return; }
       if (!Object.keys(readings).length) { flash(box, t('ac.e.readings'), true); return; }
+      if (window.KGCEntry && !window.KGCEntry.confirmReadings(draft.tankId, readings)) return;
       const rec = {
         tankId: Number(draft.tankId), reason: draft.reason.trim(), status: 'open', createdTs: Date.now(),
         before: { at: draft.at, readings: readings, note: (draft.note || '').trim() || null }
@@ -505,6 +506,7 @@
       if (!Object.keys(vals).length) { flash(form, t('ac.e.readings'), true); return; }
       const c = cards[key];
       if (c && c.action && c.action.at && at < c.action.at) { flash(form, t('ac.e.afterBefore'), true); return; }
+      if (c && window.KGCEntry && !window.KGCEntry.confirmReadings(c.tankId, vals)) return;
       addAfter(key, vals, note, at, upd && at.slice(0, 10) === dayKey())
         .then(function () { openForm = null; blurAndRender(); })
         .catch(e => flash(form, t('flux.d.failed') + ' ' + (e.message || ''), true));

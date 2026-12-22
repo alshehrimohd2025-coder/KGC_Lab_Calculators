@@ -88,14 +88,23 @@
     const bar = document.getElementById('syncbar');
     const msg = document.getElementById('syncmsg');
     if (!bar || !msg || typeof database === 'undefined') return;
-    let state = 'wait', seen = false;
+    let state = 'wait', seen = false, unsent = 0, slow = false, timer = 0;
     function paint() {
-      const key = state === 'on' ? 'sync.online' : state === 'down' ? 'sync.offline' : 'sync.connecting';
-      bar.className = 'syncbar ' + state;
-      msg.setAttribute('data-i18n', key);
-      msg.textContent = t(key);
-      bar.title = state === 'on' ? t('sync.onlineTip') : state === 'down' ? t('sync.offlineTip') : '';
+      // saves made with no connection wait in this page; say how many
+      const held = unsent > 0 && state === 'down', sending = unsent > 0 && slow && state === 'on';
+      const key = held ? 'sync.waiting' : sending ? 'sync.sending' : state === 'on' ? 'sync.online' : state === 'down' ? 'sync.offline' : 'sync.connecting';
+      bar.className = 'syncbar ' + (sending ? 'wait' : state);
+      if (held) msg.removeAttribute('data-i18n'); else msg.setAttribute('data-i18n', key);
+      msg.textContent = t(key, { n: unsent });
+      bar.classList.toggle('held', held);
+      bar.title = held ? t('sync.waitingTip') : state === 'on' ? t('sync.onlineTip') : state === 'down' ? t('sync.offlineTip') : '';
     }
+    if (window.KGCOutbox) KGCOutbox.onChange(function (n) {
+      unsent = n;
+      clearTimeout(timer);
+      if (!n) slow = false; else timer = setTimeout(function () { slow = true; paint(); }, 2000);
+      paint();
+    });
     try {
       database.ref('.info/connected').on('value', function (snap) {
         // the first "false" arrives before the socket opens; only a later drop counts

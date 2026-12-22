@@ -248,8 +248,8 @@
             out.push({
               id: 'r_' + tk.id + '_' + p.key + '_' + (last || 'x'),
               kind: 'review', tankId: tk.id, title: tankName(tk.id), rank: 40,
-              reason: t('tk.r.oldBad', { p: paramLabel(p.key), v: fmt(tk[p.key]), r: rangeOf(p),
-                n: age == null ? '?' : age }),
+              reason: t(age == null ? 'tk.r.undated' : 'tk.r.oldBad', { p: paramLabel(p.key), v: fmt(tk[p.key]), r: rangeOf(p),
+                n: age }),
               need: t('tk.n.recheck', { p: paramLabel(p.key) }),
               due: today, late: 0, form: 'measure', keys: [p.key]
             });
@@ -620,6 +620,7 @@
         if (!task || !form) return;
         const vals = readFields(form, 'rd');
         if (!Object.keys(vals).length) { flash(form, t('tk.e.empty'), true); return; }
+        if (window.KGCEntry && !window.KGCEntry.confirmReadings(task.tankId, vals)) return;
         const note = (form.querySelector('[data-note]') || {}).value || '';
         if (task.form === 'after' && window.KGCActions) {
           window.KGCActions.addAfter(task.cardKey, vals, note.trim());

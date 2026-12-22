@@ -89,6 +89,8 @@
       mount.innerHTML = '<div class="dr-card">' +
         '<div class="dr-head">' + esc(T('dr.title')) + '<span>' + esc(T('dr.why')) + '</span></div>' +
         p.map(askHTML).join('') + '<p class="dr-msg"></p></div>';
+    } else if (today < START && !log[today]) {
+      mount.innerHTML = '';                        // nothing is asked before START, so nothing is done either
     } else {
       mount.innerHTML = '<div class="dr-done">✓ ' + esc(T('dr.doneLine', { s: statusText(log[today]) })) +
         ' <button type="button" class="linkbtn" data-edit="' + today + '">' + esc(T('dr.change')) + '</button></div>';

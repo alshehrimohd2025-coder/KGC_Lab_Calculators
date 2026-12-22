@@ -267,6 +267,7 @@ html:not(.authed) .zn-upload,
 /* treatment date: the form box, and the history cell the editor can correct */
 .fx-date-in, .fx-date-edit {
   font-family: var(--mono); font-variant-numeric: tabular-nums; direction: ltr; cursor: pointer;
+  border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 5px 8px;
 }
 .fx-date-in { width: 100%; font-size: 15px; text-align: left; }
 .fx-date-edit { width: auto; font-size: 12.5px; }
