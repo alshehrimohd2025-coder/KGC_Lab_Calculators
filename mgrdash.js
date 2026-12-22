@@ -128,10 +128,11 @@
      stored at mgr_settings/show and applies on the manager's screen at once.
      The engineer still sees hidden blocks, dimmed and labelled, so the page
      can be checked without switching views. */
-  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'jigs', 'diagAcid'];
-  /* the acid tanks' automatic messages start hidden from the manager and
-     appear only once switched on; every other block starts visible */
-  const OFF_BY_DEFAULT = { diagAcid: true };
+  const BLOCKS = ['status', 'fresh', 'cons', 'prod', 'added', 'dross', 'jigs', 'diagAcid', 'profile'];
+  /* the acid tanks' automatic messages and the tank profiles start hidden from
+     the manager and appear only once switched on; every other block starts
+     visible */
+  const OFF_BY_DEFAULT = { diagAcid: true, profile: true };
   const ACID_TANKS = [3, 4, 5, 6, 7, 8];
   let show = {}, readings = {};
   const isOn = k => OFF_BY_DEFAULT[k] ? show[k] === true : show[k] !== false;

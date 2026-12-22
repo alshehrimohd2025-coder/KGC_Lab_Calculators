@@ -604,6 +604,7 @@ html[dir="ltr"] .input-label .unit{margin-left:0; margin-right:0}
 .signout-btn:hover{color:var(--crit); border-color:var(--crit-line)}
 .mode-edit:not(.authed) .signout-btn{display:none}
 </style>
+<link rel="stylesheet" href="features.css">
 <!-- final design layer: must stay the last stylesheet in <head> -->
 <link rel="stylesheet" href="kgc-ui.css?v=20261217095352">
 </head>
@@ -1453,6 +1454,7 @@ function makeEditable(element, tankId, field) {
       // a 140 g/L bath grade as fresh acid on the pickling page
       if (field === 'fe' && v <= 1 && [3, 4, 5, 6, 7, 8].indexOf(tankId) !== -1 &&
           !confirm(t('tank.feConfirm', { v: v }))) { renderAll(); return; }
+      if (window.KGCEntry && !window.KGCEntry.confirmReadings(tankId, { [field]: v })) { renderAll(); return; }
       tank[field] = v;
       markMeasured(tank, field);
     }
@@ -1479,20 +1481,35 @@ function markMeasured(tank, field) {
   tank.measured[field] = measuredKey();
 }
 
-/* Readings entered away from the tank card — from a task or a before/after
-   card — go through the same path as a card edit, so the daily log, the
-   reading age and every status on the site follow them. */
-function recordTankReadings(tankId, vals) {
+/* Readings entered away from the tank card — from a task, a before/after
+   card, the tank profile or the search box — go through the same path as a
+   card edit, so the daily log, the reading age and every status on the site
+   follow them. With a past `date` the figure goes to that day's row, and
+   reaches the card only when nothing newer is on it. */
+function recordTankReadings(tankId, vals, date) {
   if (!IS_EDITOR || !IS_AUTHED) return;
   const tank = tanks.find(x => x.id === Number(tankId));
   if (!tank) return;
+  const today = measuredKey();
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(date || '') && date < today ? date : today;
+  const direct = {};             // what the card cannot carry: an older day, or a reading it has no field for
+  let onCard = false;
   Object.keys(vals || {}).forEach(function (k) {
-    if ((tank.fields || []).indexOf(k) === -1) return;
+    const field = (tank.fields || []).indexOf(k) !== -1, had = (tank.measured || {})[k];
+    if (!field || day !== today) direct[k] = vals[k];
+    if (!field) return;
+    if (day !== today && (had ? day < had : tank[k] != null && tank[k] !== '')) return;
     tank[k] = vals[k];
-    markMeasured(tank, k);
+    tank.measured = Object.assign({}, tank.measured || {}, { [k]: day });
+    onCard = true;
   });
-  saveToStorage();
-  renderAll();
+  if (Object.keys(direct).length) {
+    const base = 'readings_log/' + tank.id + '_' + day + '/', up = {};
+    up[base + 'tankId'] = tank.id; up[base + 'date'] = day; up[base + 'ts'] = Date.now();
+    Object.keys(direct).forEach(function (k) { up[base + k] = direct[k]; });
+    database.ref().update(up).catch(function (e) { console.error('[readings] save failed', e); });
+  }
+  if (onCard) { saveToStorage(); renderAll(); }
 }
 
 function setStatus(tankId, newStatus) {
@@ -1655,6 +1672,14 @@ function makeNoteEditable(element, tankId) {
   });
 }
 
+// the name opens the bath's full record (tankprofile.js) for whoever may see it
+function tankNameHTML(tank) {
+  const name = tankLabel(tank.name), P = window.KGCProfile;
+  if (!P || !P.allowed()) return `<div class="tank-name">${name}</div>`;
+  return `<button type="button" class="tank-name tank-open" data-tank-open="${tank.id}" aria-label="${escHtml(t('tp.openFor', { t: name }))}">${name}` +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18l5-5 4 3 7-8"/></svg></button>';
+}
+
 function renderCards() {
   const container = document.getElementById('tanks-container');
   container.innerHTML = '';
@@ -1675,7 +1700,7 @@ function renderCards() {
         <span class="tank-num">${tank.id}</span>
         <span class="tank-dot" title="${statusText}"></span>
       </div>
-      <div class="tank-name">${tankLabel(tank.name)}</div>
+      ${tankNameHTML(tank)}
       <div class="tank-data">${tankDataRowsHTML(tank)}</div>
       ${bathAgeHTML(tank)}
       ${readingAgeHTML(tank)}
@@ -2534,6 +2559,9 @@ html:not(.authed) .spec-view-note{display:block}
   </section>
 </div>
 
+<script src="trend_core.js"></script>
+<script src="entry_core.js"></script>
+<script src="entry.js"></script>
 <script src="lab.js?v=20261217095352"></script>
 <script src="degreaser_core.js?v=20261217095352"></script>
 <script src="degreaser.js?v=20261217095352"></script>
@@ -2566,6 +2594,8 @@ html:not(.authed) .spec-view-note{display:block}
 <script src="tankreport.js?v=20261217095352"></script>
 
 <script src="manager_flux.js?v=20261217095352"></script>
+<script src="tankdata.js"></script>
+<script src="tankprofile.js"></script>
 <script src="experience.js?v=20261217095352"></script>
 <script src="sections.js?v=20261217095352"></script>
 </body>
