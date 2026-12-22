@@ -49,7 +49,7 @@
       place: (page, bar) => first(page, bar)
     },
     'page-flux': {
-      groups: [['dose', 'sec.doses'], ['salt', 'sec.salt'], ['theory', 'sec.theory'], ['steps', 'sec.steps']],
+      groups: [['dose', 'sec.doses'], ['salt', 'sec.salt'], ['clean', 'sec.clean'], ['theory', 'sec.theory'], ['steps', 'sec.steps']],
       place: (page, bar) => first(page, bar)
     },
     'page-pickling': {

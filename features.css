@@ -353,3 +353,40 @@ dialog.cmd::backdrop { background:rgb(10 19 34 / 46%); }
   .cmd-phone svg { width:21px; height:21px; }
   dialog.cmd { margin-top:16px; max-height:calc(100dvh - 32px); }
 }
+
+/* ============================================================
+   Stock plan
+   ============================================================ */
+#stock-plan:empty { display:none; }
+.rw { margin-top:36px; }
+.app-page .rw h3 { margin:0; font-size:17px; font-weight:600; } .rw-sub { margin:2px 0 10px; font-size:13px; line-height:1.8; color:var(--ink-3); max-width:80ch; }
+.rw-list { list-style:none; margin:0; padding:0; border-top:1px solid var(--line); }
+.rw-row { display:grid; grid-template-columns:minmax(150px, 1.1fr) minmax(110px, .8fr) minmax(150px, 1.2fr) minmax(150px, 1.2fr) auto; align-items:center; gap:4px 18px; padding:12px 4px; border-bottom:1px solid var(--line); font-size:14px; line-height:1.7; }
+.rw-row small { display:block; font-size:12.5px; font-weight:400; color:var(--ink-3); } .rw bdi { font-family:var(--mono); font-size:.97em; }
+.rw-pick { display:flex; align-items:center; gap:10px; cursor:pointer; min-height:40px; } .rw-pick input { width:18px; height:18px; accent-color:var(--brand); flex:0 0 auto; } .rw-pick b { font-weight:600; }
+.rw-when { font-weight:600; }
+.rw-when.s-crit { color:var(--crit); } .rw-when.s-warn { color:var(--warn); }
+.rw-order { display:flex; align-items:center; gap:7px; font-size:13px; color:var(--ink-2); }
+.app-page .rw-order input[type="number"] { width:98px; min-height:38px; height:38px; padding:0 10px; font-size:14px; text-align:start; }
+.rw-gap { grid-column:1 / -1; margin:0; padding:0; padding-inline-start:28px; color:var(--warn); font-size:13px; line-height:1.9; }
+.rw-gap .btn { margin-inline-start:6px; vertical-align:middle; }
+.rw-req { margin-top:26px; } .rw-req-h { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; } .rw-req-h h4 { margin:0; font-size:15px; font-weight:600; }
+.rw-req textarea { display:block; width:100%; box-sizing:border-box; resize:vertical; padding:14px 16px; border:1px solid var(--line-strong); border-radius:var(--r-md); background:var(--surface); color:var(--ink); font:400 14.5px/1.9 var(--sans); margin-bottom:12px; }
+.rw-req textarea:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px color-mix(in srgb, var(--brand) 20%, transparent); }
+@media (max-width: 900px) {
+  .rw-row { grid-template-columns:1fr 1fr; align-items:start; } .rw-pick { grid-column:1 / -1; } .rw-order { grid-column:1 / -1; }
+}
+
+/* ============================================================
+   Clearing the flux
+   ============================================================ */
+.fc > section { padding:26px 0 28px; border-top:1px solid var(--line); margin:0; } .fc > section:first-child { border-top:0; padding-top:4px; }
+.app-page .fc h3 { margin:0; font-size:17px; font-weight:600; } .app-page .fc h4 { margin:22px 0 10px; font-size:14.5px; font-weight:600; }
+.fc-how { margin:4px 0 16px; max-width:75ch; font-size:13.5px; line-height:1.85; color:var(--ink-3); }
+.fc .tp-fields { max-width:900px; }
+.fc-out { margin:0 0 8px; font-size:15px; line-height:1.9; font-weight:500; max-width:80ch; } .fc-out bdi, .fc-sum bdi { font-family:var(--mono); font-weight:600; }
+.fc-out.s-warn { color:var(--warn); font-size:14px; } .fc-out.s-crit { color:var(--crit); font-size:14px; }
+.fc [data-fc-out]:not(:empty) { margin-bottom:12px; }
+.fc-sum { margin:2px 0 10px; font-size:14px; color:var(--ink-2); } .fc .tablewrap + h3 { margin-top:28px; }
+.fc-bar { display:inline-block; width:84px; height:8px; margin-inline-end:10px; border-radius:4px; background:var(--recess); overflow:hidden; vertical-align:middle; } .fc-bar i { display:block; height:100%; border-radius:4px; background:var(--chart, var(--brand)); }
+@media (max-width: 760px) { .fc-bar { width:40px; } }

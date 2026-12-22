@@ -70,6 +70,7 @@ function refreshAuthUI() {
   if (window.KGCPeroxide && typeof window.KGCPeroxide.render === 'function') { try { window.KGCPeroxide.render(); } catch (e) {} }
   // the stock cards only get their receive and issue buttons once signed in
   if (window.KGCLab && typeof window.KGCLab.render === 'function') { try { window.KGCLab.render(); } catch (e) {} }
+  if (window.KGCStockPlan) window.KGCStockPlan.render();
   if (window.KGCLab && typeof window.KGCLab.seedWarehouseSnapshot === 'function') { window.KGCLab.seedWarehouseSnapshot(); }
 }
 
@@ -2242,6 +2243,9 @@ database.ref('titration_log').limitToLast(50).on('value', function(snapshot) {
   <!-- Flux salt: Baumé lift per kg, learned from logged additions (fluxsalt.js) -->
   <section id="flux-salt" data-sec="salt"></section>
 
+  <!-- Separated iron, polymer dose and filtering -->
+  <section id="flux-clean" data-sec="clean"></section>
+
   <!-- CALC 1 -->
   <section data-sec="theory">
     <div class="sechead"><span class="secnum">١</span><h2 class="sectitle">جرعات تنقية حوض الفلكس FL-01</h2></div>
@@ -2510,6 +2514,7 @@ html:not(.authed) .spec-view-note{display:block}
     <div class="sechead"><span class="secnum">٥</span><h2 class="sectitle" data-i18n="lab.inv.title">المخزون الكيميائي</h2></div>
     <p class="secsub" data-i18n="lab.inv.sub">سجّل كل استلام أو صرف بزر واحد — يتحدّث الرصيد فوراً ويظهر في سجل الحركة، والتنبيه يظهر تلقائياً عند بلوغ الحد الأدنى.</p>
     <div class="lab-inv-grid" id="lab-inventory"></div>
+    <div id="stock-plan"></div>
     <div id="lab-inventory-log"></div>
   </section>
 
@@ -2603,6 +2608,10 @@ html:not(.authed) .spec-view-note{display:block}
 <script src="tankprofile.js"></script>
 <script src="linemap.js"></script>
 <script src="palette.js"></script>
+<script src="stock_core.js"></script>
+<script src="stockplan.js"></script>
+<script src="fluxclean_core.js"></script>
+<script src="fluxclean.js"></script>
 <script src="experience.js?v=20261217095352"></script>
 <script src="sections.js?v=20261217095352"></script>
 </body>
